@@ -41,7 +41,7 @@ const BackOffice = lazy(() => import("@/pages/BackOffice"));
 const queryClient = new QueryClient();
 
 function ProtectedRoutes() {
-  const { session, loading } = useAuth();
+  const { session, loading, signOut } = useAuth();
   const boundary = useQuery({
     queryKey: ["files-only", session?.user.id],
     enabled: !!session,
@@ -62,7 +62,13 @@ function ProtectedRoutes() {
   
   if (boundary.isLoading) return <p role="status">Checking workspace…</p>;
   if (boundary.isError && (boundary.error as {code?:string}).code !== "PGRST202") {
-    return <p role="alert">Could not confirm access. <button onClick={() => boundary.refetch()}>Try again</button></p>;
+    return (
+      <main className="p-6 space-y-4">
+        <p role="alert">Could not confirm access. Check your connection or sign in again.</p>
+        <button className="mr-5 underline" onClick={() => boundary.refetch()}>Try again</button>
+        <button className="underline" onClick={signOut}>Sign out</button>
+      </main>
+    );
   }
   if (boundary.data === true) return <Suspense fallback={<p>Opening files…</p>}><Files /></Suspense>;
   // Legacy installations have no staff RPC until the tracked migration lands.

@@ -30,6 +30,13 @@ export default function Sources({
   ];
   const source = all.find((r) => r.id === selected),
     prior = saved.find((r) => r.id === selected)?.project;
+  const normal = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const candidate = source
+    ? normal(source.title.replace(/\s*-\s*ON\s*$/i, ""))
+    : "";
+  const matches = candidate
+    ? d.projects.filter((p) => normal(p.name) === candidate)
+    : [];
   return (
     <section className="grid gap-4">
       <h2>Lovable project matching</h2>
@@ -109,6 +116,19 @@ export default function Sources({
           >
             Inspect {source.title} · {source.id} ↗
           </a>
+          {!prior && matches.length > 0 && (
+            <div className="grid gap-2">
+              <p>
+                Possible name matches. Verify the territory and site before
+                linking.
+              </p>
+              {matches.map((p) => (
+                <button type="button" key={p.id} onClick={() => choose(p.id)}>
+                  Select {p.name} · {p.code} · {p.territory}
+                </button>
+              ))}
+            </div>
+          )}
           <label>
             Compass project
             <select value={target} onChange={(e) => choose(e.target.value)}>
