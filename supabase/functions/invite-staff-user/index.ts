@@ -9,6 +9,7 @@ const allowedRoles = new Set(['admin', 'project_manager', 'viewer', 'finance', '
 const allowedAccess = new Set(['view', 'edit', 'full']);
 
 type InviteRequest = {
+  filesOnly?: boolean;
   email?: string;
   displayName?: string;
   roles?: string[];
@@ -47,7 +48,11 @@ Deno.serve(async (request) => {
     const projectAccess = Object.entries(body.projectAccess ?? {});
     if (!email || !/^\S+@\S+\.\S+$/.test(email)) return response({ error: 'A valid email is required' }, 400);
     if (!displayName) return response({ error: 'A display name is required' }, 400);
-    if (!roles.length || roles.some((role) => !allowedRoles.has(role))) return response({ error: 'Select at least one valid role' }, 400);
+    if (body.filesOnly === true) {
+      if (roles.length || projectAccess.length) return response({ error: 'Choose either file access or legacy roles' }, 400);
+      const permission = await callerClient.rpc('compass_invite_allowed');
+      if (permission.error || permission.data !== true) return response({ error: 'Verify MFA first' }, 403);
+    } else if (!roles.length || roles.some((role) => !allowedRoles.has(role))) return response({ error: 'Select at least one valid role' }, 400);
     if (projectAccess.some(([projectId, access]) => !/^[0-9a-f-]{36}$/i.test(projectId) || !allowedAccess.has(access))) return response({ error: 'Invalid project access request' }, 400);
 
     const { data: inviteData, error: inviteError } = await serviceClient.auth.admin.inviteUserByEmail(email, { data: { display_name: displayName } });
@@ -60,6 +65,14 @@ Deno.serve(async (request) => {
       return response({ error: 'The invitation was rolled back because the profile could not be prepared' }, 500);
     }
 
+    if (body.filesOnly === true) {
+      const scoped = await callerClient.rpc('compass_restrict', { person_id: userId });
+      if (scoped.error) {
+        const rollback = await serviceClient.auth.admin.deleteUser(userId);
+        return response({ error: rollback.error ? 'Restriction failed. Administrator action required.' : 'File access setup failed. Invitation invalidated.' }, 500);
+      }
+      return response({success: true, userId}, 200);
+    }
     const { error: rolesError } = await serviceClient.from('user_roles').insert(roles.map((role) => ({ user_id: userId, role })));
     if (rolesError) {
       await serviceClient.auth.admin.deleteUser(userId);

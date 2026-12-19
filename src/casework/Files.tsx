@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { LayoutGrid, List, Plus, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/useAuth";
 import { Desk, Entry, blank, rpc, stages, urgent } from "./model";
-import { Access, Editor, Pack } from "./Forms";
+import { Access, Editor, Pack, Dispatch, AdminLaunch } from "./Forms";
 import "./files.css";
 const options = (values: string[]) =>
   values.map((v) => <option key={v}>{v}</option>);
@@ -18,7 +18,12 @@ export default function Files() {
     refetch,
   } = useQuery({
     queryKey: ["files", user.id],
-    queryFn: async () => (await rpc("compass_desk", {})) as Desk,
+    queryFn: async () => {
+      const d = (await rpc("compass_desk", {})) as Desk;
+      if (d.admin)
+        d.jobs = (await rpc("compass_dispatches", {})) as Desk["jobs"];
+      return d;
+    },
     retry: false,
     gcTime: 0,
     refetchInterval: 60000,
@@ -165,6 +170,14 @@ export function Workspace({
             · {inScope.length} entries · {alerts.length} alerts
           </p>
         </div>
+        {project && d.admin && (
+          <AdminLaunch
+            key={project.id}
+            id={project.id}
+            mfa={d.mfa}
+            refresh={refresh}
+          />
+        )}
         {canAdd && (
           <button
             className="primary"
@@ -381,6 +394,7 @@ export function Workspace({
                     </span>
                   </div>
                   <h2>{e.title}</h2>
+                  <Dispatch {...props} entry={e} />
                   <p>
                     {e.kind} · {e.topic} · Assigned to {name(e.assignee)}
                   </p>
@@ -432,7 +446,11 @@ export function Workspace({
                     {label(h.project)} · {h.title || name(h.person)} ·{" "}
                     {h.section}
                   </h2>
-                  {h.entity === "sources" || h.entity === "staff" ? (
+                  {h.entity === "launch" || h.entity === "dispatch" ? (
+                    <p>
+                      {h.entity} · {h.action}
+                    </p>
+                  ) : h.entity === "sources" || h.entity === "staff" ? (
                     <p>
                       {h.entity === "sources"
                         ? "Site mapping"

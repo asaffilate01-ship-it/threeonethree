@@ -65,6 +65,7 @@ export function Editor({
     e.kind,
   );
   const locked =
+    !!d.jobs?.some((j) => j.entry === e.id) ||
     level < 2 ||
     (!!e.id &&
       (fixed ||
@@ -79,8 +80,8 @@ export function Editor({
             {e.id ? "File entry" : "New entry"} · {project?.name}
           </DialogTitle>
           <DialogDescription>
-            Internal records only. No email sent or tools executed. Omit secrets
-            and private links.
+            Saving does not send. Only approved drafts or AI requests can be
+            dispatched. Keep credentials out of files.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -162,7 +163,7 @@ export function Editor({
               />
             </label>
             <label>
-              {e.section === "Correspondence"
+              {["Inbound record", "Outbound record"].includes(e.kind)
                 ? "From, to, date and message"
                 : "Details, findings and next step"}
               <textarea
@@ -356,15 +357,99 @@ export function Pack({
   );
 }
 export function Access({ d, refresh }: Props) {
+  const [enrol, setup] = useState<{ id: string; qr: string } | null>(null);
   const { run, busy, feedback } = useSave(refresh);
   return (
     <div className="grid gap-4">
       <h2>Project file access</h2>
+      {d.mfa && (
+        <details>
+          <summary>Invite a files-only employee</summary>
+          <form
+            className="grid gap-2"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              const form = ev.currentTarget;
+              const email = String(new FormData(form).get("email")).trim(),
+                displayName = String(
+                  new FormData(form).get("displayName"),
+                ).trim();
+              if (
+                !confirm(
+                  "Send a Project Compass invitation to " +
+                    email +
+                    "? No projects will be assigned yet.",
+                )
+              )
+                return;
+              run(async () => {
+                const { data, error } = await supabase.functions.invoke(
+                  "invite-staff-user",
+                  { body: { email, displayName, filesOnly: true } },
+                );
+                if (error || !data?.success)
+                  throw Error(
+                    "Invitation could not be confirmed. Check the account directory before retrying.",
+                  );
+                form.reset();
+                return "Invitation sent. Select the account below to assign access.";
+              });
+            }}
+          >
+            <label>
+              Name
+              <input name="displayName" required />
+            </label>
+            <label>
+              Work email
+              <input type="email" name="email" required />
+            </label>
+            <button disabled={busy}>Send invitation</button>
+          </form>
+        </details>
+      )}
       <p>
         Grants add together. Assigned limits visibility to assigned records.
         Read shows the whole section. Edit allows creating and updating. Manage
         adds delegation and closure. Existing roles elsewhere still apply.
       </p>
+      {!d.mfa && (
+        <details>
+          <summary>Set up an authenticator</summary>
+          <p>
+            Use this only if you have no verified authenticator. Keep the QR
+            code private.
+          </p>
+          <button
+            disabled={busy || !!enrol}
+            onClick={() =>
+              run(async () => {
+                const factors = await supabase.auth.mfa.listFactors();
+                if (factors.error) throw factors.error;
+                if (factors.data.totp.length)
+                  throw Error("Use your existing authenticator.");
+                const response = await supabase.auth.mfa.enroll({
+                  factorType: "totp",
+                  friendlyName: "Compass " + Date.now(),
+                });
+                if (response.error) throw response.error;
+                setup({ id: response.data.id, qr: response.data.totp.qr_code });
+                return "Scan this QR code and enter the code below.";
+              })
+            }
+          >
+            Show enrolment code
+          </button>
+          {enrol && (
+            <img
+              alt="Scan with your authenticator"
+              className="bg-white p-2 max-w-full"
+              width={200}
+              src={enrol.qr}
+            />
+          )}
+        </details>
+      )}
       {!d.mfa ? (
         <form
           onSubmit={(ev) => {
@@ -372,7 +457,7 @@ export function Access({ d, refresh }: Props) {
             const code = String(new FormData(ev.currentTarget).get("code"));
             run(async () => {
               const factors = await supabase.auth.mfa.listFactors();
-              const factorId = factors.data?.totp[0]?.id;
+              const factorId = enrol?.id || factors.data?.totp[0]?.id;
               if (!factorId)
                 throw new Error(
                   "Enrol a verified authenticator before granting access.",
@@ -382,6 +467,7 @@ export function Access({ d, refresh }: Props) {
                 code,
               });
               if (error) throw error;
+              setup(null);
               return "Verified";
             });
           }}
@@ -515,5 +601,140 @@ export function Access({ d, refresh }: Props) {
         </div>
       ))}
     </div>
+  );
+}
+
+export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
+  const { run, busy, feedback } = useSave(refresh);
+  const mail = entry.kind === "Email draft";
+  const job = d.jobs?.find((j) => j.entry === entry.id);
+  if (!d.admin || !["Email draft", "AI request"].includes(entry.kind))
+    return null;
+  if (job)
+    return (
+      <p>
+        {job.provider} · {job.state} · {job.recipient} {job.receipt}{" "}
+        {job.state === "accepted"
+          ? "Provider accepted this request. Check delivery or output separately."
+          : ""}
+      </p>
+    );
+  if (entry.status !== "Review") return null;
+  if (!d.mfa) return <p>Verify MFA in Access before approving.</p>;
+  return (
+    <details>
+      <summary>Review and authorise external action</summary>
+      <form
+        className="grid gap-3"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          const form = new FormData(ev.currentTarget);
+          const tool = mail ? "Resend" : String(form.get("tool"));
+          const destination = mail ? String(form.get("to")).trim() : null;
+          if (
+            !window.confirm(
+              "Authorise " +
+                tool +
+                (mail ? " to send to " + destination : " to run this request") +
+                " for " +
+                d.projects.find((p) => p.id === entry.project)?.name +
+                "? This may use credits and cannot be recalled.",
+            )
+          )
+            return;
+          run(async () => {
+            await rpc("compass_approve", {
+              entry_id: entry.id,
+              version: entry.revision,
+              tool,
+              destination,
+            });
+            return "Queued. Check the provider receipt.";
+          });
+        }}
+      >
+        <p>
+          Only the saved subject and body below will be used. The project worker
+          must be configured separately. Queued approvals expire after 24 hours.
+        </p>
+        <strong>{entry.title}</strong>
+        <div className="max-h-72 overflow-auto whitespace-pre-wrap">
+          {entry.body}
+        </div>
+        {mail ? (
+          <label>
+            Recipient
+            <input name="to" type="email" required />
+          </label>
+        ) : (
+          <label>
+            Provider
+            <select name="tool" required>
+              <option value="">Choose provider</option>
+              {options([
+                "OpenAI",
+                "Claude",
+                "Runway",
+                "GitHub",
+                "Render",
+                "Lovable",
+                "MCP",
+              ])}
+            </select>
+          </label>
+        )}
+        <button disabled={busy}>
+          Approve and queue {mail ? "email" : "request"}
+        </button>
+        {feedback}
+      </form>
+    </details>
+  );
+}
+
+export function AdminLaunch({
+  id,
+  mfa,
+  refresh,
+}: {
+  id: string;
+  mfa: boolean;
+  refresh: Props["refresh"];
+}) {
+  const { run, busy, feedback } = useSave(refresh);
+  return (
+    <details>
+      <summary>Admin sign-in</summary>
+      {!mfa ? (
+        <p>Verify MFA under Access, then return to this project.</p>
+      ) : (
+        <form
+          className="grid gap-2"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            const purpose = new FormData(ev.currentTarget).get("reason");
+            run(async () => {
+              const address = new URL(
+                String(await rpc("compass_launch", { p: id, purpose })),
+              );
+              if (
+                address.protocol !== "https:" ||
+                address.pathname !== "/compass/start"
+              )
+                throw Error("Check the registered application.");
+              window.location.assign(address.href);
+              return "Continue with your linked account.";
+            });
+          }}
+        >
+          <label>
+            Reason for access
+            <input name="reason" required minLength={5} maxLength={180} />
+          </label>
+          <button disabled={busy}>Continue to linked application</button>
+          {feedback}
+        </form>
+      )}
+    </details>
   );
 }

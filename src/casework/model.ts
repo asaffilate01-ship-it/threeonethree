@@ -76,6 +76,13 @@ export type Grant = {
   permission: string;
 };
 export type Desk = {
+  jobs?: {
+    entry: string;
+    provider: string;
+    state: string;
+    receipt: string;
+    recipient: string;
+  }[];
   admin: boolean;
   mfa: boolean;
   projects: Project[];
@@ -118,6 +125,9 @@ export function blank(project: Project, user: string): Entry {
 // Supabase's generated client types predate the pending migration.
 type RPC = (
   name:
+    | "compass_dispatches"
+    | "compass_approve"
+    | "compass_launch"
     | "compass_link"
     | "compass_staff_only"
     | "compass_restrict"

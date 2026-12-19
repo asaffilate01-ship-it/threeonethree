@@ -9,12 +9,38 @@ create publication supabase_realtime;
 create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
 create function auth.uid()returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
 create function auth.jwt()returns jsonb language sql stable as $$ select '{"aal":"aal2"}'::jsonb $$;`);
-for(const {file,sql} of plan()){
- try {await db.exec(sql)} catch(error){console.error(file,error.message);throw error}
+for (const { file, sql } of plan()) {
+  try {
+    await db.exec(sql);
+  } catch (error) {
+    console.error(file, error.message);
+    throw error;
+  }
 }
-assert.equal((await db.query("select count(*)::int n from public.operating_tasks where id='setup-15'")).rows[0].n,1)
-assert.equal((await db.query("select count(*)::int n from public.operations_audit_log where table_name='project_profiles' and row_id is not null")).rows[0].n>0,true)
-assert.equal((await db.query("select count(*)::int n from information_schema.columns where table_schema='public' and table_name='project_settings'")).rows[0].n,9)
+assert.equal(
+  (
+    await db.query(
+      "select count(*)::int n from public.operating_tasks where id='setup-15'",
+    )
+  ).rows[0].n,
+  1,
+);
+assert.equal(
+  (
+    await db.query(
+      "select count(*)::int n from public.operations_audit_log where table_name='project_profiles' and row_id is not null",
+    )
+  ).rows[0].n > 0,
+  true,
+);
+assert.equal(
+  (
+    await db.query(
+      "select count(*)::int n from information_schema.columns where table_schema='public' and table_name='project_settings'",
+    )
+  ).rows[0].n,
+  9,
+);
 console.log("Canonical installation plan passed");
 try {
   await db.exec(`insert into auth.users(id,email)values('00000000-0000-4000-8000-000000000001','admin@example.test'),('00000000-0000-4000-8000-000000000002','staff@example.test');
@@ -32,19 +58,17 @@ set role authenticated;set test.uid='00000000-0000-4000-8000-000000000001';`);
     "select id from public.projects order by code limit 150",
   );
   for (let start = 0; start < 150; start += 25) {
-    const tasks = batch.rows
-      .slice(start, start + 25)
-      .flatMap((p) =>
-        Array.from({ length: 16 }, (_, i) => ({
-          title: "Fixture " + i,
-          project: p.id,
-          kind: "Task",
-          topic: "Brief " + i,
-          body: "Isolated synthetic record",
-          reference: "",
-          status: "To do",
-        })),
-      );
+    const tasks = batch.rows.slice(start, start + 25).flatMap((p) =>
+      Array.from({ length: 16 }, (_, i) => ({
+        title: "Fixture " + i,
+        project: p.id,
+        kind: "Task",
+        topic: "Brief " + i,
+        body: "Isolated synthetic record",
+        reference: "",
+        status: "To do",
+      })),
+    );
     assert.equal(
       (await db.query("select compass_pack($1) n", [JSON.stringify(tasks)]))
         .rows[0].n,
@@ -91,6 +115,108 @@ set test.uid='00000000-0000-4000-8000-000000000002';`);
     0,
   );
   console.log("Portfolio smoke checks passed");
+  const p = before.projects[0].id;
+  const admin = "00000000-0000-4000-8000-000000000001";
+  await assert.rejects(db.query("select compass_take($1,$2)", [p, ["Resend"]]));
+  await db.exec("set test.uid='" + admin + "'");
+  const draft = {
+    project: p,
+    kind: "Email draft",
+    title: "Subject",
+    body: "Example",
+    reference: "",
+    topic: "Sample",
+    status: "Review",
+  };
+  const e = (
+    await db.query("select compass_save($1) id", [JSON.stringify(draft)])
+  ).rows[0].id;
+  const approve = () =>
+    db.query("select compass_approve($1,1,'Resend','one@example.test') id", [
+      e,
+    ]);
+  const job = (await approve()).rows[0].id;
+  await assert.rejects(approve());
+  await assert.rejects(
+    db.query("select compass_save($1)", [
+      JSON.stringify({ ...draft, id: e, revision: 1 }),
+    ]),
+  );
+  await db.exec("reset role;set role service_role;set test.uid=''");
+  const claim = async () =>
+    (await db.query("select compass_take($1,$2) j", [p, ["Resend"]])).rows[0].j;
+  assert.equal((await claim()).id, job);
+  assert.equal(await claim(), null);
+  const finish = () =>
+    db.query("select compass_finish($1,$2,true,'Accepted','example')", [
+      job,
+      p,
+    ]);
+  await finish();
+  await assert.rejects(finish());
+  const sync = () =>
+    db.query(
+      "select compass_mail($1,$2,'test@example.test','Inbox','1',$3) n",
+      [
+        p,
+        admin,
+        JSON.stringify([
+          { uid: 1, ref: "test", body: "Hi", title: "Test", thread: "test" },
+        ]),
+      ],
+    );
+  await sync();
+  await sync();
+  await db.exec(
+    "reset role; set role authenticated;set test.uid='" + admin + "'",
+  );
+  const after = (await db.query("select compass_desk() d")).rows[0].d;
+  assert.equal(
+    after.entries.filter((x) => x.kind === "Inbound record").length,
+    1,
+  );
+  assert.equal(
+    after.entries.filter((x) => x.kind === "Outbound record").length,
+    1,
+  );
+  assert.equal(after.entries.find((x) => x.id === e).status, "Done");
+  console.log(
+    "MFA dispatch, duplicate approval, mailbox cursor and worker receipt passed",
+  );
+  const backend = "00000000-0000-4000-8000-000000000003";
+  await db.exec(
+    `reset role;insert into auth.users(id,email)values('${backend}','target@example.test');set role authenticated;select compass_restrict('${backend}');reset role;`,
+  );
+  await db.query(
+    "insert into compass.targets values($1,$2,'https://app.example.test/compass/start',true)",
+    [p, backend],
+  );
+  await db.query(
+    "insert into compass.identities values($1,$2,'https://example.test','owner')",
+    [p, admin],
+  );
+  await db.exec("set role authenticated");
+  const url = (
+    await db.query("select compass_launch($1,'Test access') url", [p])
+  ).rows[0].url;
+  const ticket = new URL(url).searchParams.get("request");
+  const consume = (subject) =>
+    db.query("select compass_consume($1,$2,'https://example.test',$3) actor", [
+      ticket,
+      p,
+      subject,
+    ]);
+  await assert.rejects(consume("owner"));
+  await db.exec("set test.uid='" + backend + "'");
+  await assert.rejects(consume("wrong"));
+  assert.equal((await consume("owner")).rows[0].actor, admin);
+  await assert.rejects(consume("owner"));
+  assert.equal(
+    (await db.query("select public.can_edit_project($1,$2) ok", [backend, p]))
+      .rows[0].ok,
+    false,
+  );
+  console.log("Launch identity, target scope and single use passed");
   await db.close();
 } catch (e) {
   console.log(e.message, e.detail);
