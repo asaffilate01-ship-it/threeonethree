@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import Review from "./Review";
 import Sources from "./Sources";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -154,6 +155,7 @@ export function Workspace({
     "All entries",
     "My work",
     "Alerts",
+    ...(d.projects.some((p) => p.rights.Work > 0) ? ["Release review"] : []),
     ...(d.projects.some((p) => p.rights.Work === 4) ? ["Set up"] : []),
     ...(d.admin ? ["Registers", "History", "Access", "Site links"] : []),
   ];
@@ -261,6 +263,9 @@ export function Workspace({
         <p role="alert">Project unavailable. Check your access.</p>
       ) : (
         <>
+          {tab === "Release review" && tabs.includes(tab) && (
+            <Review key={pid} d={d} pid={pid} user={user} open={open} />
+          )}
           {tab === "Set up" && tabs.includes(tab) && (
             <Pack
               key={location.key}

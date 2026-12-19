@@ -63,7 +63,7 @@ it("filters across the project grid and opens a single file", () => {
   expect(screen.getByText("New entry")).toBeInTheDocument();
 });
 it("flags due work and blockers but leaves closed entries out", () => {
-  expect(Object.keys(briefs)).toHaveLength(16);
+  expect(Object.keys(briefs)).toHaveLength(24);
   expect(urgent({ ...t, due: "2026-12-19" }, "2026-12-19")).toBe(true);
   expect(urgent({ ...t, status: "Blocked" }, "2026-12-19")).toBe(true);
   expect(
@@ -134,4 +134,37 @@ it("preselects only active projects with management access for batch setup", () 
   expect(
     screen.getByRole("button", { name: "Create up to 1 task" }),
   ).toBeEnabled();
+});
+it("keeps mobile evidence separate and prevents read-only creation", () => {
+  show({
+    ...desk,
+    entries: [
+      {
+        ...t,
+        topic: "iOS build",
+        status: "Done",
+        reference: "Test flight record",
+      },
+    ],
+  });
+  fireEvent.click(screen.getByText("Release review"));
+  expect(screen.getByText("Android build")).toBeInTheDocument();
+  expect(screen.getByText(/Reference added/)).toBeInTheDocument();
+  expect(screen.queryByText("Add check")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Review status"), {
+    target: { value: "No task visible" },
+  });
+  expect(screen.queryByText("iOS build")).toBeNull();
+});
+it("opens the correct project check with the matching brief", () => {
+  show({ ...desk, admin: true, projects: [p] });
+  fireEvent.click(screen.getByText("Release review"));
+  fireEvent.click(screen.getByText("Search & directories"));
+  fireEvent.click(screen.getAllByText("Add check")[0]);
+  expect(screen.getByLabelText("Title or subject")).toHaveValue(
+    "Google indexing",
+  );
+  expect(screen.getByLabelText("Details, findings and next step")).toHaveValue(
+    briefs["Google indexing"],
+  );
 });
