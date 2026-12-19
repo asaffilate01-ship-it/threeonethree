@@ -141,7 +141,7 @@ export default function Costs() {
               {(costs || []).map(cost => (
                 <tr key={cost.id} className="border-b border-border/30 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3 text-sm text-foreground">{cost.cost_name}</td>
-                  <td className="px-5 py-3 text-xs text-muted-foreground font-mono">{(cost as any).projects?.code}</td>
+                  <td className="px-5 py-3 text-xs text-muted-foreground font-mono">{cost.projects?.code}</td>
                   <td className="px-5 py-3 text-xs text-muted-foreground">{cost.vendor || '—'}</td>
                   <td className="px-5 py-3"><span className="text-xs capitalize bg-muted px-2 py-0.5 rounded text-muted-foreground">{cost.cost_type || 'other'}</span></td>
                   <td className="px-5 py-3 text-right text-sm text-foreground">£{Number(cost.monthly_cost_gbp || 0).toLocaleString()}</td>

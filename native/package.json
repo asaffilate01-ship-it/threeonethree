@@ -1,0 +1,1 @@
+{"name":"compass-native","private":true,"type":"module","scripts":{"prepare:apps":"node prepare.mjs"},"dependencies":{"@capacitor/android":"^8.7.1","@capacitor/cli":"^8.7.1","@capacitor/core":"^8.7.1","@capacitor/ios":"^8.7.1"}}

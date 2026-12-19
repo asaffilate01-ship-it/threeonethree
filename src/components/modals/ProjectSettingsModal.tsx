@@ -20,8 +20,6 @@ const SETTING_FIELDS: Record<string, { key: string; label: string; placeholder: 
   ],
   api: [
     { key: 'stripe_publishable_key', label: 'Stripe Publishable Key', placeholder: 'pk_live_...' },
-    { key: 'stripe_secret_key', label: 'Stripe Secret Key', placeholder: 'sk_live_...', sensitive: true },
-    { key: 'stripe_webhook_secret', label: 'Stripe Webhook Secret', placeholder: 'whsec_...', sensitive: true },
     { key: 'google_analytics_id', label: 'Google Analytics ID', placeholder: 'G-XXXXXXXXXX' },
     { key: 'google_tag_manager_id', label: 'GTM ID', placeholder: 'GTM-XXXXXXX' },
     { key: 'meta_pixel_id', label: 'Meta Pixel ID', placeholder: '1234567890' },
@@ -35,7 +33,6 @@ const SETTING_FIELDS: Record<string, { key: string; label: string; placeholder: 
   ],
   whatsapp: [
     { key: 'whatsapp_business_number', label: 'Business Number', placeholder: '+44 7xxx xxx xxx' },
-    { key: 'whatsapp_api_key', label: 'API Key', placeholder: 'Your WhatsApp API key', sensitive: true },
     { key: 'whatsapp_business_id', label: 'Business Account ID', placeholder: 'WABA ID' },
     { key: 'whatsapp_phone_number_id', label: 'Phone Number ID', placeholder: 'Phone number ID' },
   ],
@@ -43,7 +40,7 @@ const SETTING_FIELDS: Record<string, { key: string; label: string; placeholder: 
 
 const GROUP_LABELS: Record<string, string> = {
   social: 'Social Media',
-  api: 'API Keys',
+  api: 'API identifiers',
   contact: 'Contact Details',
   whatsapp: 'WhatsApp',
 };
@@ -63,9 +60,9 @@ export default function ProjectSettingsModal({ projectId, projectName, trigger }
   const { data: settings } = useQuery({
     queryKey: ['project-settings', projectId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('project_settings')
-        .select('*')
+        .select('setting_group, setting_key, setting_value').eq('is_sensitive',false)
         .eq('project_id', projectId);
       if (error) throw error;
       return data as { setting_group: string; setting_key: string; setting_value: string | null }[];
@@ -76,7 +73,7 @@ export default function ProjectSettingsModal({ projectId, projectName, trigger }
   useEffect(() => {
     if (settings) {
       const map: Record<string, string> = {};
-      settings.forEach((s: any) => {
+      settings.forEach((s) => {
         map[`${s.setting_group}__${s.setting_key}`] = s.setting_value || '';
       });
       setValues(map);
@@ -85,7 +82,7 @@ export default function ProjectSettingsModal({ projectId, projectName, trigger }
 
   const handleSave = async () => {
     setSaving(true);
-    const upserts: any[] = [];
+    const upserts: import('@/integrations/supabase/types').TablesInsert<'project_settings'>[] = [];
     Object.entries(SETTING_FIELDS).forEach(([group, fields]) => {
       fields.forEach(field => {
         const key = `${group}__${field.key}`;
@@ -103,7 +100,7 @@ export default function ProjectSettingsModal({ projectId, projectName, trigger }
     });
 
     if (upserts.length > 0) {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('project_settings')
         .upsert(upserts, { onConflict: 'project_id,setting_group,setting_key' });
       if (error) {

@@ -1,0 +1,3 @@
+# Project Compass mobile shell
+
+Use Node 22+. Build the web app at the repository root with the approved Supabase project. Run `npm ci --prefix native` then `npm run prepare:apps --prefix native`. This copies only the compiled web build and creates or synchronises Android and iOS projects. The generated platform folders, signing profiles and local changes are outside Git. Configure actual application identifiers before distribution. Open the native folder in Android Studio or use Xcode on macOS. Test secure session storage, sign-out, keyboard, safe areas, browser-based OIDC return and MFA on physical devices before release. This shell is not store signed. No privileged configuration belongs in the bundle.

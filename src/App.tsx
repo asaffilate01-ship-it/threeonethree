@@ -1,15 +1,18 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy } from "react";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { rpc } from "@/casework/model";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/useAuth";
+import { AuthProvider } from "@/contexts/AuthContext";
 import AppShell from "@/components/layout/AppShell";
 import Auth from "@/pages/Auth";
 import NotFound from "./pages/NotFound";
 import { AdminAccessGate, BackOfficeAccessGate, OperationsAccessGate } from "@/components/access/AccessGate";
 
+const Files = lazy(() => import("@/casework/Files"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Projects = lazy(() => import("@/pages/Projects"));
 const ProjectDetail = lazy(() => import("@/pages/ProjectDetail"));
@@ -39,6 +42,13 @@ const queryClient = new QueryClient();
 
 function ProtectedRoutes() {
   const { session, loading } = useAuth();
+  const boundary = useQuery({
+    queryKey: ["files-only", session?.user.id],
+    enabled: !!session,
+    queryFn: async () => rpc("compass_staff_only", {}),
+    retry: false,
+    gcTime: 0,
+  });
   
   if (loading) {
     return (
@@ -50,8 +60,16 @@ function ProtectedRoutes() {
   
   if (!session) return <Navigate to="/auth" replace />;
   
+  if (boundary.isLoading) return <p role="status">Checking workspace…</p>;
+  if (boundary.isError && (boundary.error as {code?:string}).code !== "PGRST202") {
+    return <p role="alert">Could not confirm access. <button onClick={() => boundary.refetch()}>Try again</button></p>;
+  }
+  if (boundary.data === true) return <Suspense fallback={<p>Opening files…</p>}><Files /></Suspense>;
+  // Legacy installations have no staff RPC until the tracked migration lands.
+  // Actual restrictions are enforced by Postgres independently of the route.
   return (
     <Routes>
+      <Route path="/files" element={<Suspense fallback={<p>Opening files…</p>}><Files /></Suspense>} />
       <Route element={<AppShell />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/projects" element={<Projects />} />

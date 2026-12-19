@@ -23,7 +23,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function LiveIssueFeed() {
-  const [realtimeIssues, setRealtimeIssues] = useState<any[]>([]);
+  const [realtimeIssues, setRealtimeIssues] = useState<(Pick<import('@/integrations/supabase/types').Tables<'qa_issues'>,'id'|'title'|'severity'> & {_event:string;_at:number})[]>([]);
 
   // Fetch recent open issues
   const { data: issues } = useQuery({
@@ -49,7 +49,8 @@ export default function LiveIssueFeed() {
         { event: '*', schema: 'public', table: 'qa_issues' },
         (payload) => {
           setRealtimeIssues(prev => {
-            const newIssue = payload.new as any;
+            if (payload.eventType === 'DELETE') return prev.filter(i => i.id !== payload.old.id);
+            const newIssue = payload.new as import('@/integrations/supabase/types').Tables<'qa_issues'>;
             // Remove duplicates and keep latest 5 realtime events
             const filtered = prev.filter(i => i.id !== newIssue.id);
             return [{ ...newIssue, _event: payload.eventType, _at: Date.now() }, ...filtered].slice(0, 5);
@@ -135,7 +136,7 @@ export default function LiveIssueFeed() {
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-foreground truncate">{issue.title}</div>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className="text-[10px] font-mono text-muted-foreground">{(issue as any).projects?.code}</span>
+                  <span className="text-[10px] font-mono text-muted-foreground">{issue.projects?.code}</span>
                   <span className={cn("text-[10px] font-medium", config.color)}>{issue.severity}</span>
                   <span className="text-[10px] text-muted-foreground">{STATUS_LABEL[issue.status] || issue.status}</span>
                   {issue.assigned_to && (

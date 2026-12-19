@@ -35,7 +35,7 @@ export default function Tasks() {
   const queryClient = useQueryClient();
 
   const updateTask = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: Record<string, any> }) => {
+    mutationFn: async ({ id, updates }: { id: string; updates: Database['public']['Tables']['tasks']['Update'] }) => {
       const { error } = await supabase.from('tasks').update(updates).eq('id', id);
       if (error) throw error;
     },
@@ -87,7 +87,7 @@ export default function Tasks() {
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-foreground">{task.title}</div>
                         <div className="flex items-center gap-2 mt-2">
-                          <span className="text-xs font-mono text-muted-foreground">{(task as any).projects?.code}</span>
+                          <span className="text-xs font-mono text-muted-foreground">{task.projects?.code}</span>
                           <span className={cn("text-xs font-medium", PRIORITY_COLORS[task.priority])}>{task.priority}</span>
                         </div>
                         {task.blocked_reason && <div className="text-xs text-destructive mt-1.5">{task.blocked_reason}</div>}

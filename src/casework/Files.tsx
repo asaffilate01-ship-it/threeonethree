@@ -1,0 +1,486 @@
+import Sources from "./Sources";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useSearchParams } from "react-router-dom";
+import { LayoutGrid, List, Plus, RefreshCw } from "lucide-react";
+import { useAuth } from "@/contexts/useAuth";
+import { Desk, Entry, blank, rpc, stages, urgent } from "./model";
+import { Access, Editor, Pack, Dispatch, AdminLaunch } from "./Forms";
+import "./files.css";
+const options = (values: string[]) =>
+  values.map((v) => <option key={v}>{v}</option>);
+export default function Files() {
+  const { user, signOut } = useAuth();
+  const {
+    data: d,
+    isError,
+    isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["files", user.id],
+    queryFn: async () => {
+      const d = (await rpc("compass_desk", {})) as Desk;
+      if (d.admin)
+        d.jobs = (await rpc("compass_dispatches", {})) as Desk["jobs"];
+      return d;
+    },
+    retry: false,
+    gcTime: 0,
+    refetchInterval: 60000,
+  });
+  if (isError || !d)
+    return (
+      <div className="p-6" role="status">
+        {isLoading ? (
+          "Opening files…"
+        ) : (
+          <>
+            Project files unavailable. Check your connection and database
+            installation. <button onClick={() => refetch()}>Retry</button> ·{" "}
+            <Link to="/">Overview</Link>
+          </>
+        )}
+      </div>
+    );
+  return (
+    <Workspace
+      key={user.id}
+      d={d}
+      user={user.id}
+      refresh={refetch}
+      signOut={signOut}
+    />
+  );
+}
+export function Workspace({
+  d,
+  user,
+  refresh,
+  signOut,
+}: {
+  d: Desk;
+  user: string;
+  refresh: () => Promise<unknown>;
+  signOut: () => void;
+}) {
+  const [params, set] = useSearchParams();
+  const [limit, expand] = useState(50);
+  const pid = params.get("project") || "",
+    project = d.projects.find((p) => p.id === pid);
+  const [search, find] = useState(""),
+    [stage, status] = useState(""),
+    [kind, type] = useState(""),
+    [owner, person] = useState(""),
+    [grid, layout] = useState(true),
+    [edit, open] = useState<Entry | null>(null);
+  const tab =
+    params.get("view") ||
+    (pid ? "All entries" : d.admin ? "Projects" : "My work");
+  const day = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/London",
+  });
+  const match = (...v: unknown[]) =>
+    v.join(" ").toLowerCase().includes(search.toLowerCase().trim());
+  const name = (id: string) =>
+    id ? d.people.find((p) => p.id === id)?.name || id : "Unassigned";
+  const label = (id: string) =>
+    d.projects.find((p) => p.id === id)?.name || "All projects";
+  const inScope = d.entries.filter((e) => !pid || e.project === pid);
+  const alerts = inScope.filter((e) => urgent(e, day));
+  const results = inScope.filter(
+    (e) =>
+      (tab !== "Alerts" || urgent(e, day)) &&
+      (tab !== "My work" || e.assignee === user) &&
+      (!stage || e.status === stage) &&
+      (!kind || e.kind === kind) &&
+      (!owner || e.assignee === owner) &&
+      match(
+        e.title,
+        e.topic,
+        e.body,
+        e.reference,
+        name(e.assignee),
+        label(e.project),
+      ),
+  );
+  function go(view: string, id = pid) {
+    expand(50);
+    set({ view, ...(id ? { project: id } : {}) });
+    find("");
+    status("");
+    type("");
+    person("");
+    open(null);
+  }
+  const canAdd = project && Object.values(project.rights).some((x) => x >= 3);
+  const props = { d, user, refresh };
+  const portfolio = tab === "Projects";
+  const tabs = [
+    "Projects",
+    "All entries",
+    "My work",
+    "Alerts",
+    ...(d.projects.some((p) => p.rights.Work === 4) ? ["Set up"] : []),
+    ...(d.admin ? ["Registers", "History", "Access", "Site links"] : []),
+  ];
+  const shown = d.projects.filter((p) => match(p.name, p.territory, p.code));
+  const list = ["My work", "All entries", "Alerts"].includes(tab);
+  const existing = (d.existing || []).filter(
+    (r) =>
+      (!pid || pid === r.project) &&
+      (!kind || r.kind === kind) &&
+      match(r.title, r.detail, r.state, label(r.project)),
+  );
+  const history = d.history.filter(
+    (h) =>
+      (!pid || pid === h.project) &&
+      match(
+        ...Object.values(h),
+        name(h.actor),
+        name(h.old_owner),
+        name(h.new_owner),
+        label(h.project),
+      ),
+  );
+  return (
+    <main className="files caseforms">
+      <div className="line">
+        <div className="text-xs uppercase tracking-widest text-primary">
+          Project Compass / Files
+        </div>
+        <div className="flex gap-2">
+          {d.admin && (
+            <Link className="self-center" to="/">
+              Overview
+            </Link>
+          )}
+          <button aria-label="Refresh files" onClick={() => refresh()}>
+            <RefreshCw size={16} />
+          </button>
+          <button onClick={signOut}>Sign out</button>
+        </div>
+      </div>
+      <div className="line">
+        <div>
+          <h1>{project?.name || "Portfolio"}</h1>
+          <p>
+            {project
+              ? project.code + " · " + project.territory
+              : d.projects.length + " accessible projects"}{" "}
+            · {inScope.length} entries · {alerts.length} alerts
+          </p>
+        </div>
+        {project && d.admin && (
+          <AdminLaunch
+            key={project.id}
+            id={project.id}
+            mfa={d.mfa}
+            refresh={refresh}
+          />
+        )}
+        {canAdd && (
+          <button
+            className="primary"
+            onClick={() => open(blank(project, user))}
+          >
+            <Plus size={16} /> New entry
+          </button>
+        )}
+      </div>
+      <nav className="flex flex-wrap gap-1" aria-label="Project files">
+        {tabs.map((t) => (
+          <button
+            key={t}
+            aria-pressed={tab === t}
+            onClick={() =>
+              go(
+                t,
+                t === "Projects" || ["Access", "Site links"].includes(t)
+                  ? ""
+                  : pid,
+              )
+            }
+          >
+            {t}
+          </button>
+        ))}
+      </nav>
+      {pid && (
+        <div className="line">
+          <button onClick={() => go("All entries", "")}>All projects</button>
+          {project && d.admin && (
+            <Link to={"/projects/" + pid}>Open original project record ↗</Link>
+          )}
+        </div>
+      )}
+      {pid && !project ? (
+        <p role="alert">Project unavailable. Check your access.</p>
+      ) : (
+        <>
+          {tab === "Set up" && tabs.includes(tab) && (
+            <Pack {...props} project={pid} />
+          )}
+          {tab === "Access" && d.admin && <Access {...props} />}
+          {tab === "Site links" && d.admin && <Sources {...props} />}
+          {tab === "Registers" && d.admin && (
+            <>
+              <h2>Existing registers</h2>
+              <p>
+                Read-only records from the original modules. Flags describe
+                recorded configuration, not live service health.
+              </p>
+              <div className="filters">
+                <input
+                  aria-label="Search registers"
+                  placeholder="Search registers"
+                  value={search}
+                  onChange={(e) => find(e.target.value)}
+                />
+                <select
+                  aria-label="Register"
+                  value={kind}
+                  onChange={(e) => type(e.target.value)}
+                >
+                  <option value="">All registers</option>
+                  {options([
+                    "Task",
+                    "Operations",
+                    "Case",
+                    "QA",
+                    "Lifecycle",
+                    "Brand",
+                    "Domain",
+                    "Integration",
+                    "API",
+                  ])}
+                </select>
+              </div>
+              <p>{existing.length} records</p>
+              {existing.slice(0, limit).map((r) => (
+                <article key={r.kind + r.id}>
+                  <small>
+                    {label(r.project)} · {r.kind}
+                  </small>
+                  <h2>{r.title}</h2>
+                  <p>
+                    {r.state} · {r.detail}
+                    {r.due && " · " + r.due}
+                  </p>
+                  <Link to={"/projects/" + r.project}>
+                    Open original project ↗
+                  </Link>
+                </article>
+              ))}
+            </>
+          )}
+          {(portfolio || list || (tab === "History" && d.admin)) && (
+            <div className="filters">
+              <input
+                type="search"
+                aria-label="Search"
+                placeholder={
+                  portfolio
+                    ? "Find a project, territory or code"
+                    : "Search this view"
+                }
+                value={search}
+                onChange={(e) => find(e.target.value)}
+              />
+              {portfolio ? (
+                <button onClick={() => layout(!grid)}>
+                  {grid ? <List size={16} /> : <LayoutGrid size={16} />}
+                  {grid ? "List" : "Grid"}
+                </button>
+              ) : (
+                list && (
+                  <>
+                    <select
+                      aria-label="Status"
+                      value={stage}
+                      onChange={(e) => status(e.target.value)}
+                    >
+                      <option value="">All statuses</option>
+                      {options(stages)}
+                    </select>
+                    <select
+                      aria-label="Type"
+                      value={kind}
+                      onChange={(e) => type(e.target.value)}
+                    >
+                      <option value="">All types</option>
+                      {options([...new Set(inScope.map((e) => e.kind))])}
+                    </select>
+                    <select
+                      aria-label="Assignee"
+                      value={owner}
+                      onChange={(e) => person(e.target.value)}
+                    >
+                      <option value="">All staff</option>
+                      {d.people.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )
+              )}
+            </div>
+          )}
+          {portfolio && (
+            <div className={grid ? "tiles" : "grid gap-2"}>
+              {!shown.length && <p>No projects in this view.</p>}
+              {shown.map((p) => {
+                const historic = (d.existing || []).filter(
+                  (r) => r.project === p.id,
+                );
+                const rows = d.entries.filter((e) => e.project === p.id),
+                  connections = rows.filter((e) => e.kind === "Integration");
+                return (
+                  <button
+                    className={"tile " + (grid ? "" : "line")}
+                    key={p.id}
+                    onClick={() => go("All entries", p.id)}
+                  >
+                    <span>
+                      <small>
+                        {p.territory} · {p.code}
+                      </small>
+                      <b className="block text-base">{p.name}</b>
+                    </span>
+                    <span>
+                      {rows.filter((e) => e.status !== "Done").length} open ·{" "}
+                      {rows.filter((e) => e.status === "Blocked").length}{" "}
+                      blocked ·{" "}
+                      {rows.filter((e) => e.status === "In progress").length}{" "}
+                      underway
+                    </span>
+                    <small>
+                      {connections.length
+                        ? connections.filter((e) => e.status === "Done")
+                            .length +
+                          " / " +
+                          connections.length +
+                          " integrations marked done"
+                        : "No new integration entries"}{" "}
+                      · {rows.filter((e) => urgent(e, day)).length} alerts{" "}
+                      {d.admin && " · " + historic.length + " original records"}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {list && (
+            <>
+              <p role="status">
+                {results.length} results{" "}
+                {tab === "Alerts"
+                  ? "· Blocked, in review or due by today (UK)"
+                  : ""}
+              </p>
+              {results.slice(0, limit).map((e) => (
+                <article key={e.id}>
+                  <div className="line">
+                    <button onClick={() => go("All entries", e.project)}>
+                      {label(e.project)}
+                    </button>
+                    <span
+                      className={
+                        urgent(e, day) ? "text-amber-500" : "text-primary"
+                      }
+                    >
+                      {e.status} {e.due && " · " + e.due}
+                    </span>
+                  </div>
+                  <h2>{e.title}</h2>
+                  <Dispatch {...props} entry={e} />
+                  <p>
+                    {e.kind} · {e.topic} · Assigned to {name(e.assignee)}
+                  </p>
+                  <div className="line-clamp-3 whitespace-pre-wrap">
+                    {e.body}
+                  </div>
+                  <div className="line">
+                    <small>
+                      {name(e.actor)} ·{" "}
+                      {new Date(e.changed).toLocaleString("en-GB")}
+                    </small>
+                    <div className="flex gap-2 flex-wrap">
+                      {e.topic && (
+                        <button
+                          onClick={() => {
+                            find(e.topic);
+                            type("");
+                            status("");
+                            person("");
+                            set({ project: e.project, view: "All entries" });
+                          }}
+                        >
+                          Related
+                        </button>
+                      )}
+                      <button onClick={() => open(e)}>Open entry</button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+              {!results.length && (
+                <p>
+                  Nothing matches. Check the filters or open a project to add an
+                  entry.
+                </p>
+              )}
+            </>
+          )}
+          {tab === "History" && d.admin && (
+            <>
+              <p>Latest 500 file and permission changes across the portfolio</p>
+              {history.slice(0, limit).map((h) => (
+                <article key={h.seq}>
+                  <small>
+                    {new Date(h.happened).toLocaleString("en-GB")} ·{" "}
+                    {name(h.actor)} · {h.action}
+                  </small>
+                  <h2>
+                    {label(h.project)} · {h.title || name(h.person)} ·{" "}
+                    {h.section}
+                  </h2>
+                  {h.entity === "launch" || h.entity === "dispatch" ? (
+                    <p>
+                      {h.entity} · {h.action}
+                    </p>
+                  ) : h.entity === "sources" || h.entity === "staff" ? (
+                    <p>
+                      {h.entity === "sources"
+                        ? "Site mapping"
+                        : "Files-only restriction"}
+                    </p>
+                  ) : h.entity === "entries" ? (
+                    <p>
+                      {h.before} → {h.after} · {name(h.old_owner)} →{" "}
+                      {name(h.new_owner)}
+                    </p>
+                  ) : (
+                    <p>
+                      {h.old_permission || "None"} →{" "}
+                      {h.new_permission || "None"}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </>
+          )}
+          {((list && results.length > limit) ||
+            (d.admin && tab === "Registers" && existing.length > limit) ||
+            (d.admin && tab === "History" && history.length > limit)) && (
+            <button onClick={() => expand(limit + 50)}>Show 50 more</button>
+          )}
+          {edit && (!edit.id || d.entries.some((e) => e.id === edit.id)) && (
+            <Editor {...props} initial={edit} close={() => open(null)} />
+          )}
+        </>
+      )}
+    </main>
+  );
+}
