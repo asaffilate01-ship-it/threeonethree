@@ -1,3 +1,4 @@
+import { monitor } from "./monitor.mjs";
 import { readFileSync } from "node:fs";
 import { https, post, processNext, syncFolder } from "./actions.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -20,10 +21,26 @@ for (const c of config) {
 }
 const rpc = (name, args) =>
   post(new URL("/rest/v1/rpc/" + name, base), secret, args, { apikey: secret });
+const nextCheck = new Map();
 for (;;) {
   for (const c of config) {
+    if (
+      c.monitor?.enabled === true &&
+      Date.now() >= (nextCheck.get(c.project) || 0)
+    ) {
+      nextCheck.set(c.project, Date.now() + 86400000);
+      try {
+        const result = await monitor(
+          { ...c.monitor, project: c.project },
+          base,
+        );
+        console.log("Source review", c.project, result);
+      } catch {
+        console.error("Source review unavailable", c.project);
+      }
+    }
     try {
-      await processNext(c, rpc);
+      if (c.tools) await processNext(c, rpc);
     } catch {
       console.error("Check dispatch for project", c.project);
     }

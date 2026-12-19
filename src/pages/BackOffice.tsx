@@ -23,6 +23,8 @@ import { useOperationsPermission } from "@/hooks/useOperationsWorkspace";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
+import { Contribution } from "@/casework/Contribution";
+import { useProjects } from "@/hooks/useProjectData";
 type FunctionArea = "administration" | "finance" | "hr";
 const statuses = [
   "not_started",
@@ -34,6 +36,7 @@ const statuses = [
   "not_applicable",
 ];
 const emptyForm = {
+  project_id: "",
   function_area: "administration" as FunctionArea,
   title: "",
   description: "",
@@ -74,6 +77,8 @@ function human(value: string) {
 
 export default function BackOffice() {
   const { data: items = [], isLoading, error } = useBackOffice();
+  const { data: projects = [] } = useProjects(true);
+  const [direction, setDirection] = useState("");
   const { data: permission } = useOperationsPermission();
   const financeOnly =
     permission?.roles.includes("finance") &&
@@ -99,10 +104,28 @@ export default function BackOffice() {
 
   const createItem = async (event: FormEvent) => {
     event.preventDefault();
+    if (
+      direction &&
+      (!form.project_id ||
+        !form.due_date ||
+        !form.amount ||
+        Number(form.amount) < 0)
+    )
+      return toast.error(
+        "Select a project, accounting date and positive amount",
+      );
+    if (/^\[(Revenue|Expense)\]/.test(form.title.trim()))
+      return toast.error(
+        "Use the type selector instead of a reserved title prefix",
+      );
     const { error: createError } = await supabase
       .from("back_office_items")
       .insert({
         ...form,
+        project_id: form.project_id || null,
+        title: direction
+          ? "[" + direction + "] " + form.title.trim()
+          : form.title.trim(),
         function_area: activeArea,
         entity_name: form.entity_name || null,
         due_date: form.due_date || null,
@@ -168,6 +191,7 @@ export default function BackOffice() {
             className="min-h-10 shrink-0"
             onClick={() => {
               setForm({ ...emptyForm, function_area: activeArea });
+              setDirection("");
               setOpen(true);
             }}
           >
@@ -203,6 +227,9 @@ export default function BackOffice() {
         })}
       </div>
 
+      {activeArea === "finance" && (
+        <Contribution projects={projects} items={filtered} />
+      )}
       <div className="grid grid-cols-3 gap-3">
         <div className="glass-card rounded-xl p-4">
           <AreaIcon size={17} className="text-primary" />
@@ -294,6 +321,46 @@ export default function BackOffice() {
             <DialogTitle>Add {areaMeta[activeArea].label} action</DialogTitle>
           </DialogHeader>
           <form onSubmit={createItem} className="space-y-3">
+            {activeArea === "finance" && (
+              <label className="grid gap-1 text-sm">
+                Record type
+                <select
+                  className="bg-background border rounded-md p-2"
+                  value={direction}
+                  onChange={(e) => setDirection(e.target.value)}
+                >
+                  <option value="">General obligation</option>
+                  <option>Revenue</option>
+                  <option>Expense</option>
+                </select>
+              </label>
+            )}
+            <label className="grid gap-1 text-sm">
+              Project
+              <select
+                className="min-w-0 max-w-full bg-background border rounded-md p-2"
+                value={form.project_id}
+                required={!!direction}
+                onChange={(e) =>
+                  setForm({ ...form, project_id: e.target.value })
+                }
+              >
+                <option value="">Group</option>
+                {projects
+                  .filter((p) => p.is_active)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} · {p.code}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {direction && (
+              <p className="text-sm">
+                Enter a GBP amount and use the date as the accounting date. Mark
+                complete after reconciliation.
+              </p>
+            )}
             <Input
               required
               value={form.title}

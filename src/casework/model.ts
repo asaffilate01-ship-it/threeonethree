@@ -1,3 +1,4 @@
+import { library } from "./catalogue";
 import { supabase } from "@/integrations/supabase/client";
 export const sections = {
   Work: ["Task", "Issue", "Note", "Message", "Action"],
@@ -14,7 +15,8 @@ export const sections = {
 };
 export const stages = ["To do", "In progress", "Blocked", "Review", "Done"];
 import { checks } from "./checks";
-export const briefs = {
+export const briefs: Record<string, string> = {
+  ...library,
   ...checks,
   "Email accounts":
     "Inventory team mailboxes and aliases. Confirm ownership, reply address, delegation and sample delivery. Exclude personal inboxes.",

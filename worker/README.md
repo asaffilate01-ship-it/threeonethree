@@ -25,3 +25,26 @@ Each authorised email draft needs a single explicit recipient entered by the app
 ## Linked admin sign-in
 
 Install target-login.mjs with openid-client in each participating application's trusted backend. Provision a unique dedicated files-only service identity per target with no file grants. Configure compass.targets with its identity, exact HTTPS start URL and project. Add an independently verified owner mapping in compass.identities using the target issuer and immutable subject. Keep disabled until verified. Never put service-role keys on the target. At /compass/start call begin with a pinned discovery configuration, the request parameter and the registered callback. Save the returned state in a short-lived, one-time server session behind a Secure, HttpOnly, SameSite=Lax cookie and redirect to the identity provider. Do not log query strings. At callback, atomically pop that session, use the configured origin, and call complete with the actual callback URL. Supply project, a server-only Compass client signed in as the target's dedicated service identity, a local immutable identity lookup and a session rotation function. Enforce local disabled status, superadmin rights, session expiry, revocation and audit on the target. Never set roles from browser claims. Test with two real target users and two projects before enabling. Target actions remain audited locally.
+
+## Optional daily source review
+
+Leave monitor absent to disable. When explicitly enabled on an activated worker, each project is checked at startup and once per 24 hours of worker uptime. Use one restricted repository token with metadata, actions, contents and pull requests read access, plus a separate dedicated files-only account with Work manage rights for exactly one project. This account can manage work in that project. Do not use an administrator. Protect the private configuration and environment. The public API key below is the project's publishable key. The other environment references must be server-only.
+
+```json
+{
+ "monitor":{
+   "enabled":false,
+   "repository":"owner/repository",
+   "branch":"main",
+   "expected":["capacitor","android","ios","manifest","sitemap","robots","migrations"],
+   "tokenEnv":"PROJECT_REPO_READ",
+   "keyEnv":"COMPASS_PUBLIC_KEY",
+   "loginEnv":"PROJECT_MONITOR_EMAIL",
+   "passwordEnv":"PROJECT_MONITOR_PASSWORD",
+   "identity":"dedicated-account-uuid",
+   "assignee":null
+ }
+}
+```
+
+Put this block inside the matching project configuration. Only list expected files for that product. Source review samples the first 100 workflow runs for the branch revision and the first 100 open pull requests. It checks source markers on a complete tree and logs counts. Absence creates a review task per revision and signal via the same duplicate-safe task procedure. Generated or externally hosted files may be absent from Git. A failed API call is logged separately. No credentials or repository names are written into tasks. Disable and restart the worker to stop polling. Review existing tasks separately.
