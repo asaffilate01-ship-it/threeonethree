@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Archive,
   ArchiveRestore,
@@ -48,12 +48,24 @@ export default function Projects() {
   const owner = useMyProfile().data?.display_name;
   const memberships = useMyProjectMemberships().data;
   const progress = new Map(useLaunchReadiness().data?.map((r) => [r.id, r]));
-  const [scope, view] = useState("Active"),
-    [query, search] = useState(""),
-    [stage, filter] = useState(""),
-    [region, territory] = useState(""),
-    [workspace, source] = useState(""),
-    [grid, layout] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const scope = params.get("group") || "Active",
+    query = params.get("q") || "",
+    stage = params.get("stage") || "",
+    region = params.get("region") || "",
+    grid = params.get("layout") === "grid",
+    order = params.get("sort") || "Name";
+  const pageSize = 24;
+  const update = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    if (key !== "page" && key !== "layout") {
+      next.delete("page");
+      choose([]);
+    }
+    setParams(next, { replace: true });
+  };
   const [edit, open] = useState<Project | null>(null),
     [pending, confirm] = useState<Project[]>([]),
     [busy, wait] = useState(false),
@@ -67,9 +79,11 @@ export default function Projects() {
   }
   const groups: Record<string, Project[]> = {
     Active: active,
+    "Missing details": active.filter((p) => !p.short_description?.trim()),
+    "No owner": active.filter((p) => !p.owner?.trim()),
     ...(admin
       ? {
-          Lovable: active.filter((p) => sites?.has(p.id)),
+          Imported: active.filter((p) => sites?.has(p.id)),
           "Similar names": active.filter(
             (p) => (counts.get(comparisonName(p.name)) || 0) > 1,
           ),
@@ -83,13 +97,14 @@ export default function Projects() {
     ),
     ...(admin ? { Archived: rows.filter((p) => !p.is_active) } : {}),
   };
-  const visible = (groups[scope] || []).filter((p) => {
+  const visible = (
+    Object.prototype.hasOwnProperty.call(groups, scope) ? groups[scope] : active
+  ).filter((p) => {
     const site = sites?.get(p.id);
     return (
       (!stage || stage === p.stage) &&
       (!region || region === p.territory) &&
-      (!workspace || site?.workspace === workspace) &&
-      [p.name, p.code, p.industry, p.owner, site?.title, site?.workspace]
+      [p.name, p.code, p.industry, p.owner, site?.title, p.short_description]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase().trim())
@@ -99,21 +114,48 @@ export default function Projects() {
     visible.sort((a, b) =>
       comparisonName(a.name).localeCompare(comparisonName(b.name)),
     );
+  if (scope !== "Similar names") {
+    if (order === "Last updated")
+      visible.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    if (order === "Target date")
+      visible.sort((a, b) =>
+        (a.launch_target_date || "9999").localeCompare(
+          b.launch_target_date || "9999",
+        ),
+      );
+  }
   const marked = visible.filter((p) => selected.includes(p.id));
   const cache = useQueryClient();
   const filters: [string, string, (v: string) => void, readonly string[]][] = [
-    ["Stage", stage, filter, Constants.public.Enums.project_stage],
-    ["Territory", region, territory, ["UK", "DE", "INT", "GROUP"]],
+    [
+      "Stage",
+      stage,
+      (v) => update("stage", v),
+      Constants.public.Enums.project_stage,
+    ],
+    [
+      "Territory",
+      region,
+      (v) => update("region", v),
+      ["UK", "DE", "INT", "GROUP"],
+    ],
   ];
-  if (admin)
-    filters.push([
-      "Workspace",
-      workspace,
-      source,
-      Array.from(
-        new Set(Array.from(sites?.values() || []).map((s) => s.workspace)),
-      ),
-    ]);
+  filters.push([
+    "Sort",
+    order,
+    (v) => update("sort", v),
+    ["Name", "Last updated", "Target date"],
+  ]);
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const page = Math.min(
+    pageCount,
+    Math.max(1, parseInt(params.get("page") || "1", 10) || 1),
+  );
+  const subset = visible.slice((page - 1) * pageSize, page * pageSize);
+  function turn(n: number) {
+    update("page", String(n));
+    document.getElementById("directory-results")?.focus();
+  }
   const action = archived ? "Restore" : "Archive";
   async function apply() {
     if (!admin || !pending.length || busy) return;
@@ -150,11 +192,11 @@ export default function Projects() {
         void cache.invalidateQueries({ queryKey: [key] });
     }
   }
-  function reset() {
-    search("");
-    territory("");
-    filter("");
-    source("");
+  function reset(name = scope) {
+    setParams(
+      { group: name, ...(grid ? { layout: "grid" } : {}) },
+      { replace: true },
+    );
     choose([]);
   }
   if (isLoading) return <p role="status">Loading projects…</p>;
@@ -170,7 +212,11 @@ export default function Projects() {
           <p className="text-sm text-muted-foreground">
             {active.length} active ·{" "}
             <Link className="underline text-primary" to="/files">
-              Open project files
+              Project files
+            </Link>{" "}
+            ·{" "}
+            <Link className="underline text-primary" to="/files?view=My+work">
+              My work
             </Link>
           </p>
         </div>
@@ -185,15 +231,17 @@ export default function Projects() {
           />
         )}
       </header>
-      <nav aria-label="Project groups" className="flex flex-wrap gap-1">
+      <nav
+        aria-label="Project groups"
+        className="flex flex-wrap gap-1 rounded-xl border bg-card p-2"
+      >
         {Object.entries(groups).map(([name, list]) => (
           <Button
             key={name}
             aria-pressed={name === scope}
-            variant={name === scope ? "secondary" : "ghost"}
+            variant={name === scope ? "default" : "ghost"}
             onClick={() => {
-              view(name);
-              reset();
+              reset(name);
             }}
           >
             {name} <span className="text-xs tabular-nums">{list.length}</span>
@@ -202,7 +250,7 @@ export default function Projects() {
       </nav>
       {admin && inventory.isError && (
         <Button variant="outline" onClick={() => inventory.refetch()}>
-          Retry loading Lovable sources
+          Reload imported projects
         </Button>
       )}
       <div className="flex flex-wrap gap-2">
@@ -211,10 +259,10 @@ export default function Projects() {
           <input
             type="search"
             aria-label="Search projects"
-            placeholder="Name, code, owner or original title"
+            placeholder="Find by name, code, owner or description"
             value={query}
             onChange={(e) => {
-              search(e.target.value);
+              update("q", e.target.value);
               choose([]);
             }}
             className="bg-transparent w-full min-w-0 text-sm"
@@ -228,6 +276,7 @@ export default function Projects() {
             readonly string[],
           ]) => (
             <select
+              disabled={name === "Sort" && scope === "Similar names"}
               className={control}
               key={name}
               value={value}
@@ -237,7 +286,7 @@ export default function Projects() {
                 choose([]);
               }}
             >
-              <option value="">{name} · All</option>
+              {name !== "Sort" && <option value="">{name} · All</option>}
               {options.map((v) => (
                 <option key={v} value={v}>
                   {v.replaceAll("_", " ")}
@@ -248,14 +297,53 @@ export default function Projects() {
         )}
       </div>
       <div className="flex flex-wrap gap-2 items-center text-sm">
-        <span aria-live="polite">{visible.length} results</span>
+        <span
+          id="directory-results"
+          tabIndex={-1}
+          className="scroll-mt-24"
+          aria-live="polite"
+        >
+          {visible.length ? (page - 1) * pageSize + 1 : 0}–
+          {(page - 1) * pageSize + subset.length} of {visible.length} projects
+        </span>
+        {admin && subset.length > 0 && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              const ids = subset.map((p) => p.id);
+              choose(
+                ids.every((id) => selected.includes(id))
+                  ? selected.filter((id) => !ids.includes(id))
+                  : Array.from(new Set([...selected, ...ids])),
+              );
+            }}
+          >
+            {subset.every((p) => selected.includes(p.id))
+              ? "Deselect page"
+              : "Select page"}
+          </Button>
+        )}
+        {admin && !archived && marked.length > 0 && (
+          <Button asChild>
+            <Link
+              to="/files?view=Set+up"
+              state={{ selected: marked.map((p) => p.id) }}
+            >
+              Set up tasks for {marked.length}
+            </Link>
+          </Button>
+        )}
         {admin && !!marked.length && (
           <Button variant="outline" onClick={() => confirm(marked)}>
             {action} {marked.length}
           </Button>
         )}
-        {(query || stage || region || workspace || marked.length > 0) && (
-          <Button variant="ghost" onClick={reset}>
+        {(query ||
+          stage ||
+          region ||
+          order !== "Name" ||
+          marked.length > 0) && (
+          <Button variant="ghost" onClick={() => reset()}>
             Clear
           </Button>
         )}
@@ -267,7 +355,7 @@ export default function Projects() {
               variant={grid === v ? "secondary" : "ghost"}
               aria-label={v ? "Grid" : "List"}
               aria-pressed={grid === v}
-              onClick={() => layout(v)}
+              onClick={() => update("layout", v ? "grid" : "list")}
             >
               {v ? <LayoutGrid size={17} /> : <List size={17} />}
             </Button>
@@ -290,14 +378,14 @@ export default function Projects() {
           grid ? "grid gap-3 md:grid-cols-2 xl:grid-cols-3" : "space-y-2"
         }
       >
-        {visible.map((p) => {
+        {subset.map((p) => {
           const info = sites?.get(p.id),
             r = progress.get(p.id);
           return (
             <article
               key={p.id}
               className={
-                "rounded-xl border bg-card p-4 flex gap-3 min-w-0 flex-col " +
+                "rounded-xl border hover:border-primary/50 focus-within:border-primary bg-card p-4 flex gap-3 min-w-0 flex-col " +
                 (grid ? "" : "xl:flex-row xl:items-center")
               }
             >
@@ -320,8 +408,8 @@ export default function Projects() {
                   </label>
                 )}
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground break-words">
-                    {p.code} · {p.territory} {info && " · " + info.workspace}
+                  <p className="text-xs text-muted-foreground break-words tabular-nums">
+                    {p.code} · {p.territory}
                   </p>
                   <Link
                     to={"/projects/" + p.id}
@@ -347,6 +435,16 @@ export default function Projects() {
                   <ReadinessBar percent={Number(r.readiness_percent)} />
                 ) : (
                   <span className="text-muted-foreground">No checklist</span>
+                )}
+                {p.launch_target_date && (
+                  <span>
+                    Target{" "}
+                    {new Date(
+                      p.launch_target_date + "T12:00:00Z",
+                    ).toLocaleDateString("en-GB", {
+                      timeZone: "Europe/London",
+                    })}
+                  </span>
                 )}
                 {p.owner && (
                   <span className="max-w-32 truncate">{p.owner}</span>
@@ -382,6 +480,30 @@ export default function Projects() {
           );
         })}
       </div>
+      {pageCount > 1 && (
+        <nav
+          className="flex justify-center items-center gap-3 text-sm"
+          aria-label="Project pages"
+        >
+          <Button
+            variant="outline"
+            disabled={page <= 1}
+            onClick={() => turn(page - 1)}
+          >
+            Previous
+          </Button>
+          <span>
+            {page} / {pageCount}
+          </span>
+          <Button
+            variant="outline"
+            disabled={page >= pageCount}
+            onClick={() => turn(page + 1)}
+          >
+            Next
+          </Button>
+        </nav>
+      )}
       {edit && (
         <EditProjectModal
           project={edit}
@@ -406,7 +528,7 @@ export default function Projects() {
             <AlertDialogDescription>
               {archived
                 ? "Return to the active directory."
-                : "Remove from the active directory. Files, tasks, staff permissions and Lovable sites stay unchanged. Restore from Archived."}
+                : "Remove from the active directory. Files, tasks, staff permissions and linked sites stay unchanged. Restore from Archived."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ul className="max-h-[40dvh] overflow-auto text-sm">

@@ -39,7 +39,7 @@ export default function Auth() {
         className="glass-card rounded-2xl p-8 w-full max-w-sm"
       >
         <div className="text-center mb-6">
-          <h1 className="text-xl font-bold text-foreground tracking-tight">Group Control</h1>
+          <h1 className="text-xl font-bold text-foreground tracking-tight">Project Compass</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {isSignUp ? 'Create your account' : 'Sign in to your dashboard'}
           </p>

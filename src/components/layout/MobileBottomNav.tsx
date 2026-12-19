@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import CreateProjectModal from '@/components/modals/CreateProjectModal';
 import CreateTaskModal from '@/components/modals/CreateTaskModal';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
-import { useActionCentre } from '@/hooks/useOperationsWorkspace';
+import { useActionCentre,useOperationsPermission } from '@/hooks/useOperationsWorkspace';
 import { getActionUrgency } from '@/lib/operationsWorkspace';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS } from './navigation';
@@ -16,6 +16,7 @@ const primaryItems = [
 ];
 
 export default function MobileBottomNav() {
+  const {data:permission}=useOperationsPermission();
   const location = useLocation();
   const { data: actions = [] } = useActionCentre();
   const [quickOpen, setQuickOpen] = useState(false);
@@ -54,8 +55,11 @@ export default function MobileBottomNav() {
           </DrawerHeader>
           <div className="grid grid-cols-2 gap-3 px-4 pb-6">
             <CreateTaskModal trigger={<button className="native-action-card"><ClipboardPlus size={20} /><span>New task</span></button>} />
-            <CreateProjectModal trigger={<button className="native-action-card"><Plus size={20} /><span>New project</span></button>} />
+            {permission?.roles.includes('admin')&&<CreateProjectModal trigger={<button className="native-action-card"><Plus size={20} /><span>New project</span></button>} />}
             {[
+              ['/projects','Projects'],
+              ['/files?view=My+work','My work'],
+              ['/files','Project files'],
               ['/crm', 'CRM account'],
               ['/case-desk', 'Case / approval'],
               ['/launch-control', 'Project lifecycle'],

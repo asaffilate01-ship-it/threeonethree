@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import Sources from "./Sources";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { LayoutGrid, List, Plus, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/useAuth";
 import { Desk, Entry, blank, rpc, stages, urgent } from "./model";
@@ -70,6 +70,8 @@ export function Workspace({
   refresh: () => Promise<unknown>;
   signOut: () => void;
 }) {
+  const location = useLocation();
+  const [queue, focusQueue] = useState("All");
   const [params, set] = useSearchParams();
   const [limit, expand] = useState(50);
   const pid = params.get("project") || "",
@@ -94,7 +96,7 @@ export function Workspace({
     d.projects.find((p) => p.id === id)?.name || "All projects";
   const inScope = d.entries.filter((e) => !pid || e.project === pid);
   const alerts = inScope.filter((e) => urgent(e, day));
-  const results = inScope.filter(
+  const scoped = inScope.filter(
     (e) =>
       (tab !== "Alerts" || urgent(e, day)) &&
       (tab !== "My work" || e.assignee === user) &&
@@ -110,7 +112,32 @@ export function Workspace({
         label(e.project),
       ),
   );
+  const queues: Record<string, Entry[]> = {
+    All: scoped,
+    Overdue: scoped.filter((e) => e.status !== "Done" && e.due && e.due < day),
+    "Due today": scoped.filter((e) => e.status !== "Done" && e.due === day),
+    Blocked: scoped.filter((e) => e.status === "Blocked"),
+    Review: scoped.filter((e) => e.status === "Review"),
+    ...(d.admin && tab !== "My work"
+      ? { Unassigned: scoped.filter((e) => !e.assignee && e.status !== "Done") }
+      : {}),
+  };
+  const results = [...(queues[queue] || scoped)].sort(
+    (a, b) =>
+      Number(a.status === "Done") - Number(b.status === "Done") ||
+      Number(urgent(b, day)) - Number(urgent(a, day)) ||
+      (a.due || "9999").localeCompare(b.due || "9999"),
+  );
+  function clearFilters() {
+    focusQueue("All");
+    find("");
+    status("");
+    type("");
+    person("");
+    expand(50);
+  }
   function go(view: string, id = pid) {
+    focusQueue("All");
     expand(50);
     set({ view, ...(id ? { project: id } : {}) });
     find("");
@@ -221,7 +248,10 @@ export function Workspace({
       </nav>
       {pid && (
         <div className="line">
-          <button onClick={() => go("All entries", "")}>All projects</button>
+          <button onClick={() => go("Projects", "")}>All projects</button>
+          <button onClick={() => go("All entries", "")}>
+            Portfolio entries
+          </button>
           {project && d.admin && (
             <Link to={"/projects/" + pid}>Open original project record ↗</Link>
           )}
@@ -232,7 +262,16 @@ export function Workspace({
       ) : (
         <>
           {tab === "Set up" && tabs.includes(tab) && (
-            <Pack {...props} project={pid} />
+            <Pack
+              key={location.key}
+              {...props}
+              project={pid}
+              initial={
+                Array.isArray(location.state?.selected)
+                  ? location.state.selected
+                  : []
+              }
+            />
           )}
           {tab === "Access" && d.admin && <Access {...props} />}
           {tab === "Site links" && d.admin && <Sources {...props} />}
@@ -286,6 +325,30 @@ export function Workspace({
                 </article>
               ))}
             </>
+          )}
+          {list && (
+            <section
+              aria-label="Work queues"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex"
+            >
+              {Object.entries(queues).map(([title, rows]) => (
+                <button
+                  type="button"
+                  key={title}
+                  className="flex-1 flex-col"
+                  aria-pressed={queue === title}
+                  onClick={() => {
+                    focusQueue(title);
+                    expand(50);
+                  }}
+                >
+                  <span className="text-xs">{title}</span>
+                  <strong className="text-xl tabular-nums">
+                    {rows.length}
+                  </strong>
+                </button>
+              ))}
+            </section>
           )}
           {(portfolio || list || (tab === "History" && d.admin)) && (
             <div className="filters">
@@ -341,6 +404,12 @@ export function Workspace({
               )}
             </div>
           )}
+          {(list || portfolio) &&
+            (search || stage || kind || owner || queue !== "All") && (
+              <button className="justify-self-start" onClick={clearFilters}>
+                Clear filters
+              </button>
+            )}
           {portfolio && (
             <div className={grid ? "tiles" : "grid gap-2"}>
               {!shown.length && <p>No projects in this view.</p>}
@@ -424,6 +493,7 @@ export function Workspace({
                       {e.topic && (
                         <button
                           onClick={() => {
+                            focusQueue("All");
                             find(e.topic);
                             type("");
                             status("");

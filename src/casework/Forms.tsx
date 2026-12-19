@@ -248,17 +248,36 @@ export function Pack({
   user,
   refresh,
   project,
-}: Props & { project: string }) {
+  initial = [],
+}: Props & { project: string; initial?: string[] }) {
   const { run, feedback, busy } = useSave(refresh);
-  const [chosen, pick] = useState(project ? [project] : []),
+  const eligible = d.projects.filter(
+    (p) => p.rights.Work === 4 && !d.archived?.includes(p.id),
+  );
+  const requested = project ? [project] : initial;
+  const [chosen, pick] = useState<string[]>(() =>
+      eligible.filter((p) => requested.includes(p.id)).map((p) => p.id),
+    ),
+    [term, find] = useState(""),
     [keys, select] = useState<string[]>([]);
   const count = chosen.length * keys.length;
+  const invalid = chosen.some((id) => !eligible.some((p) => p.id === id));
+  const visible = eligible
+    .filter((p) =>
+      (p.name + " " + p.code + " " + p.territory)
+        .toLowerCase()
+        .includes(term.trim().toLowerCase()),
+    )
+    .sort(
+      (a, b) => Number(chosen.includes(b.id)) - Number(chosen.includes(a.id)),
+    );
   return (
     <form
       className="grid gap-4"
       onSubmit={(ev) => {
         ev.preventDefault();
         const fd = new FormData(ev.currentTarget);
+        if (!count || count > 500 || invalid || busy) return;
         const items = chosen.flatMap((id) =>
           keys.map((key) => ({
             ...blank(
@@ -280,6 +299,27 @@ export function Pack({
       }}
     >
       <h2>Set up projects</h2>
+      <p aria-live="polite">
+        {chosen.length} projects × {keys.length} checks · up to {count} tasks
+      </p>
+      {count > 500 && (
+        <p role="alert">Reduce the selection to 500 tasks or fewer.</p>
+      )}
+      {invalid && (
+        <p role="alert">
+          Project access changed. Clear the selection and choose again.
+        </p>
+      )}
+      {requested.some((id) => !eligible.some((p) => p.id === id)) && (
+        <p role="alert">Archived or unavailable projects were excluded.</p>
+      )}
+      <input
+        type="search"
+        aria-label="Filter projects for task setup"
+        placeholder="Filter by project, territory or code"
+        value={term}
+        onChange={(e) => find(e.target.value)}
+      />
       <p>
         Choose up to 500 tasks per batch. Check each brand first. No accounts
         will be created.
@@ -290,9 +330,7 @@ export function Pack({
             "Projects",
             chosen,
             pick,
-            d.projects
-              .filter((p) => p.rights.Work === 4)
-              .map((p) => [p.id, p.name + " · " + p.code]),
+            visible.map((p) => [p.id, p.name + " · " + p.code]),
           ],
           ["Checks", keys, select, Object.keys(briefs).map((k) => [k, k])],
         ].map(
@@ -312,7 +350,7 @@ export function Pack({
                   update(selected.length ? [] : rows.map((r) => r[0]))
                 }
               >
-                {selected.length ? "Clear" : "Select all"}
+                {selected.length ? "Clear" : "Select shown"}
               </button>
               <div className="max-h-72 overflow-auto">
                 {rows.map(([id, name]) => (
@@ -349,8 +387,11 @@ export function Pack({
           <input type="date" name="date" />
         </label>
       </div>
-      <button className="primary" disabled={busy || !count || count > 500}>
-        Create up to {count} tasks
+      <button
+        className="primary"
+        disabled={busy || invalid || !count || count > 500}
+      >
+        Create up to {count} {count === 1 ? "task" : "tasks"}
       </button>
       {feedback}
     </form>
@@ -613,7 +654,18 @@ export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
   if (job)
     return (
       <p>
-        {job.provider} · {job.state} · {job.recipient} {job.receipt}{" "}
+        {[
+          "OpenAI",
+          "Claude",
+          "Runway",
+          "GitHub",
+          "Render",
+          "MCP",
+          "Resend",
+        ].includes(job.provider)
+          ? job.provider
+          : "Connected service"}{" "}
+        · {job.state} · {job.recipient} {job.receipt}{" "}
         {job.state === "accepted"
           ? "Provider accepted this request. Check delivery or output separately."
           : ""}
@@ -677,7 +729,6 @@ export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
                 "Runway",
                 "GitHub",
                 "Render",
-                "Lovable",
                 "MCP",
               ])}
             </select>

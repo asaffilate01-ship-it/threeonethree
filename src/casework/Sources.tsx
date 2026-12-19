@@ -44,7 +44,7 @@ export default function Sources({
     : [];
   return (
     <section className="grid gap-4">
-      <h2>Lovable project matching</h2>
+      <h2>Match sites to projects</h2>
       {inventory.isError && <p role="alert">Unable to load imported sites.</p>}
       <p>
         Imported sites appear automatically. You can also load a private JSON
@@ -81,7 +81,7 @@ export default function Sources({
       </p>
       <input
         aria-label="Search inventory"
-        placeholder="Search by name, workspace or ID"
+        placeholder="Search by name or ID"
         value={filter}
         onChange={(e) => search(e.target.value)}
       />
@@ -106,7 +106,7 @@ export default function Sources({
             .filter(
               (r) =>
                 r.id === selected ||
-                [r.title, r.workspace, r.id]
+                [r.title, r.id]
                   .join(" ")
                   .toLowerCase()
                   .includes(filter.toLowerCase()),
@@ -114,20 +114,16 @@ export default function Sources({
             .map((r) => (
               <option key={r.id} value={r.id}>
                 {saved.some((s) => s.id === r.id) ? "Linked · " : ""}
-                {r.title} · {r.workspace} · {r.id.slice(0, 8)}
+                {r.title} · {r.id.slice(0, 8)}
               </option>
             ))}
         </select>
       </label>
       {source && (
         <>
-          <a
-            href={"https://lovable.dev/projects/" + source.id}
-            rel="noreferrer"
-            target="_blank"
-          >
-            Inspect {source.title} · {source.id} ↗
-          </a>
+          <p className="break-all">
+            {source.title} · {source.id}
+          </p>
           {!prior && matches.length > 0 && (
             <div className="grid gap-2">
               <p>

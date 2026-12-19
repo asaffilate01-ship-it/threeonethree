@@ -43,7 +43,7 @@ export const briefs = {
   "API connections":
     "List provider, purpose, environment, required scopes, callback, test result, evidence and next owner. Never paste credentials.",
   "AI & development":
-    "Choose Lovable, OpenAI, Claude, GitHub, Runway or another MCP tool. Define goal, permitted inputs, cost ceiling, reviewer and expected output. No automatic execution.",
+    "Choose OpenAI, Claude, GitHub, Runway or another MCP tool. Define goal, permitted inputs, cost ceiling, reviewer and expected output. No automatic execution.",
 };
 export type Project = {
   id: string;
