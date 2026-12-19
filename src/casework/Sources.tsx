@@ -1,0 +1,157 @@
+import { useState } from "react";
+import { z } from "zod";
+import { Desk, rpc } from "./model";
+const schema = z
+  .array(
+    z.object({
+      id: z.string().uuid(),
+      title: z.string().min(1).max(250),
+      workspace: z.string().min(1).max(200),
+    }),
+  )
+  .max(1000);
+export default function Sources({
+  d,
+  refresh,
+}: {
+  d: Desk;
+  refresh: () => Promise<unknown>;
+}) {
+  const [rows, load] = useState<z.infer<typeof schema>>([]),
+    [filter, search] = useState(""),
+    [alert, set] = useState(""),
+    [busy, wait] = useState(false);
+  const [selected, pick] = useState(""),
+    [target, choose] = useState("");
+  const saved = d.sources || [];
+  const all = [
+    ...saved,
+    ...rows.filter((r) => !saved.some((s) => s.id === r.id)),
+  ];
+  const source = all.find((r) => r.id === selected),
+    prior = saved.find((r) => r.id === selected)?.project;
+  return (
+    <section className="grid gap-4">
+      <h2>Lovable project matching</h2>
+      <p>
+        Load the private JSON export locally. Confirm one exact site and
+        territory at a time. Only confirmed mappings are saved. No site access
+        is granted.
+      </p>
+      <label>
+        Inventory JSON
+        <input
+          type="file"
+          accept=".json"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+              if (file.size > 1000000) throw Error();
+              const data = schema.parse(JSON.parse(await file.text()));
+              if (new Set(data.map((r) => r.id)).size !== data.length)
+                throw Error();
+              load(data);
+              set("");
+              pick("");
+              choose("");
+            } catch {
+              set(
+                "Invalid inventory. Check the file format and unique site IDs.",
+              );
+            }
+          }}
+        />
+      </label>
+      <p>
+        {saved.length} linked · {all.length - saved.length} awaiting review
+      </p>
+      <input
+        aria-label="Search inventory"
+        placeholder="Search by name, workspace or ID"
+        value={filter}
+        onChange={(e) => search(e.target.value)}
+      />
+      <label>
+        Source site
+        <select
+          value={selected}
+          onChange={(e) => {
+            pick(e.target.value);
+            choose(saved.find((r) => r.id === e.target.value)?.project || "");
+            set("");
+          }}
+        >
+          <option value="">Select site</option>
+          {all
+            .filter(
+              (r) =>
+                r.id === selected ||
+                [r.title, r.workspace, r.id]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(filter.toLowerCase()),
+            )
+            .map((r) => (
+              <option key={r.id} value={r.id}>
+                {saved.some((s) => s.id === r.id) ? "Linked · " : ""}
+                {r.title} · {r.workspace} · {r.id.slice(0, 8)}
+              </option>
+            ))}
+        </select>
+      </label>
+      {source && (
+        <>
+          <a
+            href={"https://lovable.dev/projects/" + source.id}
+            rel="noreferrer"
+            target="_blank"
+          >
+            Inspect {source.title} · {source.id} ↗
+          </a>
+          <label>
+            Compass project
+            <select value={target} onChange={(e) => choose(e.target.value)}>
+              <option value="">
+                {prior ? "Remove link" : "Choose project"}
+              </option>
+              {d.projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} · {p.code} · {p.territory}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!d.mfa && <p>Verify MFA under Access to change a mapping.</p>}
+          <button
+            disabled={busy || !d.mfa || (prior || "") === target}
+            onClick={async () => {
+              if (!confirm("Confirm this exact mapping change?")) return;
+              wait(true);
+              try {
+                await rpc("compass_link", {
+                  source_id: selected,
+                  source_title: source.title,
+                  workspace_name: source.workspace,
+                  project_id: target || null,
+                  prior_id: prior || null,
+                });
+                await refresh();
+                set("Mapping updated");
+                pick("");
+                choose("");
+              } catch {
+                set("Could not update. Refresh and check access.");
+              } finally {
+                wait(false);
+              }
+            }}
+          >
+            Confirm mapping
+          </button>
+        </>
+      )}
+      <p role="status">{alert}</p>
+    </section>
+  );
+}

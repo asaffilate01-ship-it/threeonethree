@@ -1,0 +1,124 @@
+.files {
+  max-width: 1300px;
+  margin: auto;
+  padding: clamp(14px, 3vw, 38px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.caseforms {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.caseforms h1 {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.caseforms h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.caseforms :is(p, small) {
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+}
+.caseforms :is(button, input, select, textarea):not([type="checkbox"]) {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-radius: 10px;
+}
+.caseforms button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+}
+.caseforms :is(button:hover, button[aria-pressed="true"]) {
+  background: hsl(var(--accent));
+  border-color: hsl(var(--primary));
+}
+.caseforms button.primary {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 600;
+}
+.caseforms button:disabled {
+  opacity: 0.6;
+}
+.caseforms label {
+  display: grid;
+  gap: 4px;
+  font-weight: 500;
+  min-width: 0;
+}
+.caseforms label.check,
+.caseforms .filters,
+.caseforms .line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.caseforms label.check {
+  min-height: 42px;
+  cursor: pointer;
+}
+.caseforms .line {
+  justify-content: space-between;
+}
+.caseforms .filters > * {
+  flex: 1 1 145px;
+}
+.caseforms .filters input {
+  flex: 3 1 240px;
+}
+.caseforms .filters button {
+  flex: 0 0 92px;
+}
+.caseforms .pair,
+.caseforms .tiles {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+}
+.caseforms .pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+.caseforms :is(article, button.tile) {
+  display: grid;
+  text-align: left;
+  gap: 10px;
+  padding: 16px;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  justify-content: stretch;
+  grid-template-columns: minmax(0, 1fr);
+}
+.caseforms button.tile.line {
+  display: flex;
+  justify-content: space-between;
+}
+.caseforms button.tile:hover {
+  border-color: hsl(var(--primary));
+}
+.caseforms :focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+.caseforms a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .caseforms :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}

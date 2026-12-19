@@ -268,6 +268,7 @@ export default function ProjectDetail() {
           </div>
           <div className="flex items-center gap-2">
             <ProjectSettingsModal projectId={project.id} projectName={project.name} />
+            <Link className="text-sm text-primary underline" to={`/files?project=${project.id}`}>Project files</Link>
             <AssignChecklistModal projectId={project.id} projectName={project.name} />
             <div className="text-right">
               <div className="text-2xl font-bold text-foreground">{readinessPercent}%</div>
