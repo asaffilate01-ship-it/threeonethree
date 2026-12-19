@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { portfolioProjects, PROJECT_COUNT } from '@/data/operatingModel';
@@ -15,9 +16,9 @@ export default function PortfolioRegistry() {
   return (
     <div className="space-y-6 max-w-7xl">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Canonical register</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Reference portfolio</p>
         <h1 className="text-2xl font-bold tracking-tight text-foreground mt-1">Portfolio coverage</h1>
-        <p className="text-sm text-muted-foreground mt-1">{PROJECT_COUNT} named products and operating projects. Every project can receive launch, compliance, marketing, sales, infrastructure and third-party work.</p>
+        <p className="text-sm text-muted-foreground mt-1">{PROJECT_COUNT} named products and operating projects. <Link className="underline" to="/projects">Open the live project directory</Link></p>
       </div>
       <div className="space-y-3 md:flex md:flex-wrap md:gap-3 md:space-y-0">
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-border/50 bg-muted/20 px-3 md:flex-1 md:max-w-sm">

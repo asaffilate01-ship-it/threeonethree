@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,7 +62,8 @@ function human(value: string) {
 export default function LaunchControl() {
   const { data: projects = [] } = useProjects();
   const { data: permission } = useOperationsPermission();
-  const [projectId, setProjectId] = useState("");
+  const [params, setParams] = useSearchParams();
+  const projectId = params.get("project");
   const selectedId = projectId || projects[0]?.id || null;
   const selectedProject = projects.find((project) => project.id === selectedId);
   const {
@@ -208,6 +209,7 @@ export default function LaunchControl() {
     toast.success("Approval requested");
   };
 
+  if (projects.length && !selectedProject) return <Link to="/projects">Project unavailable or archived. Return to Projects</Link>;
   if (!projects.length)
     return (
       <div className="py-16 text-center text-sm text-muted-foreground">
@@ -251,10 +253,10 @@ export default function LaunchControl() {
         <select
           value={selectedId ?? ""}
           onChange={(event) => {
-            setProjectId(event.target.value);
+            setParams({ project: event.target.value });
             setWorkstream("All");
           }}
-          className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm sm:max-w-xs"
+          aria-label="Select project" className="max-w-full min-h-11 rounded-xl border border-border bg-background px-3 text-sm sm:max-w-xs"
         >
           {projects.map((project) => (
             <option key={project.id} value={project.id}>

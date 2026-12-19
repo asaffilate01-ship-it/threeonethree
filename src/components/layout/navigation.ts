@@ -27,7 +27,7 @@ export const NAV_ITEMS = [
   { path: '/', label: 'Overview', icon: LayoutDashboard },
   { path: '/projects', label: 'Projects', icon: FolderKanban },
   { path: '/files', label: 'Project Files', icon: FolderKanban },
-  { path: '/portfolio', label: 'Portfolio Register', icon: Building2 },
+  { path: '/portfolio', label: 'Reference Portfolio', icon: Building2 },
   { path: '/launch-control', label: 'Project Lifecycle', icon: Rocket },
   { path: '/client-network', label: 'Client Network', icon: Layers3 },
   { path: '/operations', label: 'Team & Operations', icon: Users },

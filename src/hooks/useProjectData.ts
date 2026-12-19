@@ -40,16 +40,16 @@ export interface ProjectWithRelations extends Project {
   project_subscription_tiers?: Tables<'project_subscription_tiers'>[];
 }
 
-export function useProjects() {
+export function useProjects(includeArchived = false) {
   return useQuery({
-    queryKey: ['projects'],
+    queryKey: ['projects', includeArchived],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('projects')
         .select('*')
         .order('name');
       if (error) throw error;
-      return data;
+      return includeArchived ? data : data.filter(row => row.is_active);
     },
   });
 }
