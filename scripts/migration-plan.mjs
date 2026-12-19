@@ -23,6 +23,8 @@ export function plan(dir = "supabase/migrations") {
     ["20260906110000", "20261219145000"],
   ]);
   const deferred = "20260905000400";
+  if (body(get(deferred)).trim() !== body(get("20260906055628")).trim())
+    throw Error("Testing seeds differ. Reconcile before installation.");
   const special = new Set([...before.values(), deferred]);
   const ordered = [];
   for (const file of files) {
@@ -37,9 +39,11 @@ export function plan(dir = "supabase/migrations") {
   return ordered.map((file) => ({
     file,
     sql:
-      file === get("20260906090000")
-        ? "-- Identical case DDL installed by 20260906074151.\nselect 1;"
-        : body(file),
+      file === get("20260906055628")
+        ? "-- Testing seed installed once after operating_tasks.\nselect 1;"
+        : file === get("20260906090000")
+          ? "-- Identical case DDL installed by 20260906074151.\nselect 1;"
+          : body(file),
   }));
 }
 if (
