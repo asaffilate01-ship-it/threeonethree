@@ -1,3 +1,5 @@
+import EditProjectModal from '@/components/modals/EditProjectModal';
+import { useDirectoryAccess } from '@/hooks/useDirectory';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useEffect } from 'react';
@@ -85,6 +87,8 @@ function AddItemModal({ title, fields, onSave }: { title: string; fields: { key:
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: project, isLoading } = useProjectWithRelations(id || '');
+  const [editing,setEditing] = useState(false);
+  const {editable}=useDirectoryAccess();
   const toggleChecklist = useToggleChecklistItem();
   const [activeTab, setActiveTab] = useState<typeof TABS[number]>('Summary');
   const queryClient = useQueryClient();
@@ -92,9 +96,9 @@ export default function ProjectDetail() {
   // Track last opened
   useEffect(() => {
     if (id) {
-      supabase.from('projects').update({ last_opened_at: new Date().toISOString() }).eq('id', id).then();
+      supabase.from('projects').update({ last_opened_at: new Date().toISOString() }).eq('id', id).then(({error})=>{if(!error)void queryClient.invalidateQueries({queryKey:['project',id]})});
     }
-  }, [id]);
+  }, [id, queryClient]);
 
   if (isLoading) return <div className="flex items-center justify-center min-h-[60vh] text-sm text-muted-foreground">Loading…</div>;
   if (!project) return (
@@ -244,9 +248,9 @@ export default function ProjectDetail() {
 
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="glass-card rounded-xl p-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-4 xl:flex-row items-start justify-between">
+          <div className="min-w-0 break-words">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-bold tracking-tight text-foreground">{project.name}</h1>
               <StageBadge stage={project.stage} />
               {p.delivery_type && (
@@ -266,7 +270,10 @@ export default function ProjectDetail() {
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            {editable(project.id) && <Button onClick={()=>setEditing(true)}>Edit project</Button>}
+            {editing && <EditProjectModal project={project} open onOpenChange={setEditing}/>}
+            {project.is_active && <Link className="text-sm text-primary underline" to={`/launch-control?project=${project.id}`}>Brief & lifecycle</Link>}
             <ProjectSettingsModal projectId={project.id} projectName={project.name} />
             <Link className="text-sm text-primary underline" to={`/files?project=${project.id}`}>Project files</Link>
             <AssignChecklistModal projectId={project.id} projectName={project.name} />

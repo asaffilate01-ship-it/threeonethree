@@ -76,6 +76,7 @@ export type Grant = {
   permission: string;
 };
 export type Desk = {
+  archived?: string[];
   jobs?: {
     entry: string;
     provider: string;

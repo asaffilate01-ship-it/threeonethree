@@ -1,3 +1,4 @@
+import { useInventory } from "@/hooks/useDirectory";
 import { useState } from "react";
 import { z } from "zod";
 import { Desk, rpc } from "./model";
@@ -23,10 +24,14 @@ export default function Sources({
     [busy, wait] = useState(false);
   const [selected, pick] = useState(""),
     [target, choose] = useState("");
+  const inventory = useInventory(d.admin);
   const saved = d.sources || [];
   const all = [
     ...saved,
     ...rows.filter((r) => !saved.some((s) => s.id === r.id)),
+    ...Array.from(inventory.data?.values() ?? []).filter(
+      (r) => ![...saved, ...rows].some((s) => s.id === r.id),
+    ),
   ];
   const source = all.find((r) => r.id === selected),
     prior = saved.find((r) => r.id === selected)?.project;
@@ -40,10 +45,11 @@ export default function Sources({
   return (
     <section className="grid gap-4">
       <h2>Lovable project matching</h2>
+      {inventory.isError && <p role="alert">Unable to load imported sites.</p>}
       <p>
-        Load the private JSON export locally. Confirm one exact site and
-        territory at a time. Only confirmed mappings are saved. No site access
-        is granted.
+        Imported sites appear automatically. You can also load a private JSON
+        export. Confirm one exact site and territory at a time. Only confirmed
+        mappings are saved. No site access is granted.
       </p>
       <label>
         Inventory JSON
@@ -85,7 +91,13 @@ export default function Sources({
           value={selected}
           onChange={(e) => {
             pick(e.target.value);
-            choose(saved.find((r) => r.id === e.target.value)?.project || "");
+            choose(
+              saved.find((r) => r.id === e.target.value)?.project ||
+                Array.from(inventory.data ?? []).find(
+                  ([, site]) => site.id === e.target.value,
+                )?.[0] ||
+                "",
+            );
             set("");
           }}
         >

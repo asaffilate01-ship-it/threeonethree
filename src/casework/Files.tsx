@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import Sources from "./Sources";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -20,8 +21,14 @@ export default function Files() {
     queryKey: ["files", user.id],
     queryFn: async () => {
       const d = (await rpc("compass_desk", {})) as Desk;
-      if (d.admin)
+      if (d.admin) {
+        const { data, error } = await supabase
+          .from("projects")
+          .select("id")
+          .eq("is_active", false);
+        if (!error) d.archived = data.map((p) => p.id);
         d.jobs = (await rpc("compass_dispatches", {})) as Desk["jobs"];
+      }
       return d;
     },
     retry: false,
@@ -123,7 +130,9 @@ export function Workspace({
     ...(d.projects.some((p) => p.rights.Work === 4) ? ["Set up"] : []),
     ...(d.admin ? ["Registers", "History", "Access", "Site links"] : []),
   ];
-  const shown = d.projects.filter((p) => match(p.name, p.territory, p.code));
+  const shown = d.projects.filter(
+    (p) => !d.archived?.includes(p.id) && match(p.name, p.territory, p.code),
+  );
   const list = ["My work", "All entries", "Alerts"].includes(tab);
   const existing = (d.existing || []).filter(
     (r) =>
@@ -148,7 +157,12 @@ export function Workspace({
         <div className="text-xs uppercase tracking-widest text-primary">
           Project Compass / Files
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {d.admin && (
+            <Link className="self-center" to="/projects">
+              Manage projects
+            </Link>
+          )}
           {d.admin && (
             <Link className="self-center" to="/">
               Overview
