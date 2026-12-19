@@ -13,7 +13,9 @@ export const sections = {
   "AI briefs": ["AI request"],
 };
 export const stages = ["To do", "In progress", "Blocked", "Review", "Done"];
+import { checks } from "./checks";
 export const briefs = {
+  ...checks,
   "Email accounts":
     "Inventory team mailboxes and aliases. Confirm ownership, reply address, delegation and sample delivery. Exclude personal inboxes.",
   "Meta & WhatsApp":
