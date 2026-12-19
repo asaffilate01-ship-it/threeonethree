@@ -1,16 +1,11 @@
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { useOperationsPermission } from "@/hooks/useOperationsWorkspace";
 import { Fragment } from "react";
 import { useAuth } from "@/contexts/useAuth";
-import { NAV_ITEMS } from "./navigation";
+import { NAV_ITEMS, headings } from "./navigation";
 
-const headings: Record<string, string> = {
-  "/": "Portfolio",
-  "/client-network": "Operations",
-  "/tasks": "Delivery",
-  "/users": "Administration",
-};
 export default function Sidebar({
   collapsed,
   setCollapsed,
@@ -19,6 +14,7 @@ export default function Sidebar({
   setCollapsed: (value: boolean) => void;
 }) {
   const location = useLocation();
+  const admin = useOperationsPermission().data?.roles.includes("admin");
 
   const { signOut, user } = useAuth();
 
@@ -47,7 +43,9 @@ export default function Sidebar({
 
       {/* Navigation */}
       <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-        {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
+        {NAV_ITEMS.filter(
+          (x) => admin || x.path !== "/files?view=Exceptions",
+        ).map(({ path, label, icon: Icon }) => {
           const isActive =
             path === "/"
               ? location.pathname === "/"

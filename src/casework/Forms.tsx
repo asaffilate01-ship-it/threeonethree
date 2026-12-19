@@ -1,3 +1,5 @@
+import { categories, sectionsByTopic, weights } from "./catalogue";
+import { readPlan, writePlan, empty } from "./task";
 import { useState } from "react";
 import {
   Dialog,
@@ -56,7 +58,20 @@ export function Editor({
   refresh,
   close,
 }: Props & { initial: Entry; close: () => void }) {
-  const [e, set] = useState(initial);
+  const parsed =
+    initial.kind === "Task"
+      ? readPlan(initial.body)
+      : { plan: empty, text: initial.body };
+  const [plan, update] = useState(parsed.plan);
+  const [e, set] = useState({ ...initial, body: parsed.text });
+  const deps = d.entries.filter(
+    (t) =>
+      t.project === initial.project && t.kind === "Task" && t.id !== initial.id,
+  );
+  const waiting =
+    e.kind === "Task" &&
+    plan.depends &&
+    deps.find((t) => t.id === plan.depends)?.status !== "Done";
   const { run, busy, feedback } = useSave(refresh);
   const project = d.projects.find((p) => p.id === e.project);
   const level = project?.rights[e.section] || 0,
@@ -90,7 +105,36 @@ export function Editor({
             ev.preventDefault();
             if (!locked)
               run(async () => {
-                await rpc("compass_save", { item: e });
+                if (
+                  e.kind === "Task" &&
+                  e.status === "Done" &&
+                  (waiting ||
+                    plan.waiting.trim() ||
+                    d.entries.some(
+                      (t) =>
+                        t.project === e.project &&
+                        t.kind === "Task" &&
+                        t.topic === "Parent " + e.id &&
+                        t.status !== "Done",
+                    ))
+                )
+                  throw Error(
+                    "Resolve the dependency, waiting reason or open subtasks first.",
+                  );
+                const body =
+                  e.kind === "Task" ? writePlan(e.body, plan) : e.body;
+                if (body.length > 20000)
+                  throw Error("Shorten the task details before saving.");
+                if (
+                  e.kind === "Task" &&
+                  e.status === "Done" &&
+                  categories[e.topic] &&
+                  !e.reference.trim()
+                )
+                  throw Error(
+                    "Record evidence before completing a library check.",
+                  );
+                await rpc("compass_save", { item: { ...e, body } });
                 close();
                 return "Saved";
               });
@@ -130,7 +174,7 @@ export function Editor({
                 </select>
               </label>
             </div>
-            {!e.id && (
+            {!e.id && e.kind === "Task" && (
               <label>
                 Start from a brief
                 <select
@@ -157,6 +201,7 @@ export function Editor({
             <label>
               Case or thread reference
               <input
+                readOnly={!!e.id && e.kind === "Task" && !manager}
                 maxLength={120}
                 value={e.topic}
                 onChange={(ev) => change({ topic: ev.target.value })}
@@ -177,11 +222,101 @@ export function Editor({
             <label>
               Evidence, asset URL or provider reference
               <input
+                required={
+                  e.kind === "Task" &&
+                  e.status === "Done" &&
+                  !!categories[e.topic]
+                }
                 maxLength={500}
                 value={e.reference}
                 onChange={(ev) => change({ reference: ev.target.value })}
               />
             </label>
+            {e.kind === "Task" && (
+              <details open={!!waiting}>
+                <summary>Priority, time and dependencies</summary>
+                <div className="pair">
+                  <label>
+                    Priority
+                    <select
+                      value={plan.priority}
+                      onChange={(ev) =>
+                        update({
+                          ...plan,
+                          priority: ev.target.value as typeof plan.priority,
+                        })
+                      }
+                    >
+                      {options(["Normal", "High", "Critical"])}
+                    </select>
+                  </label>
+                  <label>
+                    Minutes spent
+                    <input
+                      type="number"
+                      min="0"
+                      max="1000000"
+                      value={plan.minutes}
+                      onChange={(ev) =>
+                        update({ ...plan, minutes: Number(ev.target.value) })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Waiting for
+                    <input
+                      maxLength={200}
+                      value={plan.waiting}
+                      onChange={(ev) =>
+                        update({ ...plan, waiting: ev.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Repeat after completion
+                    <select
+                      disabled={!manager}
+                      value={plan.repeat}
+                      onChange={(ev) =>
+                        update({
+                          ...plan,
+                          repeat: ev.target.value as typeof plan.repeat,
+                        })
+                      }
+                    >
+                      {options(["None", "Weekly", "Monthly"])}
+                    </select>
+                  </label>
+                  <label>
+                    Depends on
+                    <select
+                      disabled={!manager}
+                      value={plan.depends}
+                      onChange={(ev) =>
+                        update({ ...plan, depends: ev.target.value })
+                      }
+                    >
+                      <option value="">None</option>
+                      {plan.depends &&
+                        !deps.some((x) => x.id === plan.depends) && (
+                          <option value={plan.depends}>Unavailable task</option>
+                        )}
+                      {deps.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.title} · {t.status}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {waiting && (
+                  <p>
+                    Dependency unresolved. Ask a manager to review before
+                    closing.
+                  </p>
+                )}
+              </details>
+            )}
             <label>
               Assigned to
               <select
@@ -215,7 +350,10 @@ export function Editor({
                 Due or renewal date
                 <input
                   type="date"
-                  required={e.kind === "Renewal"}
+                  required={
+                    e.kind === "Renewal" ||
+                    (e.kind === "Task" && plan.repeat !== "None")
+                  }
                   disabled={!!e.id && !manager}
                   value={e.due || ""}
                   onChange={(ev) => change({ due: ev.target.value || null })}
@@ -260,6 +398,19 @@ export function Pack({
     ),
     [term, find] = useState(""),
     [keys, select] = useState<string[]>([]);
+  const [area, chooseArea] = useState(""),
+    [query, search] = useState(""),
+    [section, chooseSection] = useState(""),
+    [receipt, showReceipt] = useState("");
+  const checks = Object.keys(briefs).filter(
+    (k) =>
+      (!area || categories[k] === area) &&
+      (!section || sectionsByTopic[k] === section) &&
+      [k, briefs[k]]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
+  );
   const count = chosen.length * keys.length;
   const invalid = chosen.some((id) => !eligible.some((p) => p.id === id));
   const visible = eligible
@@ -277,7 +428,18 @@ export function Pack({
       onSubmit={(ev) => {
         ev.preventDefault();
         const fd = new FormData(ev.currentTarget);
-        if (!count || count > 500 || invalid || busy) return;
+        if (!count || count > 5000 || invalid || busy) return;
+        if (
+          count > 500 &&
+          !window.confirm(
+            "Create up to " +
+              count +
+              " tasks in " +
+              Math.ceil(count / 500) +
+              " batches? Completed batches remain if a later one fails.",
+          )
+        )
+          return;
         const items = chosen.flatMap((id) =>
           keys.map((key) => ({
             ...blank(
@@ -293,7 +455,22 @@ export function Pack({
           })),
         );
         run(async () => {
-          const n = await rpc("compass_pack", { items });
+          let n = 0;
+          showReceipt("");
+          for (let offset = 0; offset < items.length; offset += 500) {
+            const batch = items.slice(offset, offset + 500);
+            const created = await rpc("compass_pack", { items: batch });
+            n += Number(created);
+            showReceipt(
+              offset +
+                batch.length +
+                " of " +
+                count +
+                " processed · " +
+                n +
+                " created. Retry skips existing topics.",
+            );
+          }
           return n + " tasks created. Existing project topics skipped.";
         });
       }}
@@ -302,8 +479,9 @@ export function Pack({
       <p aria-live="polite">
         {chosen.length} projects × {keys.length} checks · up to {count} tasks
       </p>
-      {count > 500 && (
-        <p role="alert">Reduce the selection to 500 tasks or fewer.</p>
+      {receipt && <p role="status">{receipt}</p>}
+      {count > 5000 && (
+        <p role="alert">Reduce the selection to 5,000 tasks or fewer.</p>
       )}
       {invalid && (
         <p role="alert">
@@ -321,9 +499,55 @@ export function Pack({
         onChange={(e) => find(e.target.value)}
       />
       <p>
-        Choose up to 500 tasks per batch. Check each brand first. No accounts
-        will be created.
+        Up to 5,000 checks per run, saved in batches of 500. Check each brand
+        first. No accounts will be created.
       </p>
+      <div className="filters">
+        <select
+          aria-label="Requirement area"
+          value={area}
+          onChange={(e) => {
+            chooseArea(e.target.value);
+            chooseSection("");
+          }}
+        >
+          <option value="">All requirement areas</option>
+          {options(Object.keys(weights))}
+        </select>
+        <select
+          aria-label="Requirement module"
+          value={section}
+          onChange={(e) => chooseSection(e.target.value)}
+        >
+          <option value="">All modules</option>
+          {options([
+            ...new Set(
+              Object.keys(sectionsByTopic)
+                .filter((k) => !area || categories[k] === area)
+                .map((k) => sectionsByTopic[k]),
+            ),
+          ])}
+        </select>
+        <input
+          aria-label="Search requirement library"
+          value={query}
+          placeholder="Search checks"
+          onChange={(e) => search(e.target.value)}
+        />
+      </div>
+      <p>
+        {checks.length} of {Object.keys(briefs).length} checks shown. Select
+        only those applicable to every chosen project. Use separate runs for
+        different territories or business models.
+      </p>
+      <details>
+        <summary>Review selection · {keys.length} checks</summary>
+        {keys.map((k) => (
+          <p key={k}>
+            <strong>{k}</strong> · {briefs[k]}
+          </p>
+        ))}
+      </details>
       <div className="pair">
         {[
           [
@@ -332,7 +556,7 @@ export function Pack({
             pick,
             visible.map((p) => [p.id, p.name + " · " + p.code]),
           ],
-          ["Checks", keys, select, Object.keys(briefs).map((k) => [k, k])],
+          ["Checks", keys, select, checks.map((k) => [k, k])],
         ].map(
           ([title, selected, update, rows]: [
             string,
@@ -347,10 +571,17 @@ export function Pack({
               <button
                 type="button"
                 onClick={() =>
-                  update(selected.length ? [] : rows.map((r) => r[0]))
+                  update([...new Set([...selected, ...rows.map((r) => r[0])])])
                 }
               >
-                {selected.length ? "Clear" : "Select shown"}
+                Select shown
+              </button>
+              <button
+                type="button"
+                disabled={!selected.length}
+                onClick={() => update([])}
+              >
+                Clear
               </button>
               <div className="max-h-72 overflow-auto">
                 {rows.map(([id, name]) => (
@@ -389,7 +620,7 @@ export function Pack({
       </div>
       <button
         className="primary"
-        disabled={busy || invalid || !count || count > 500}
+        disabled={busy || invalid || !count || count > 5000}
       >
         Create up to {count} {count === 1 ? "task" : "tasks"}
       </button>
@@ -770,9 +1001,25 @@ export function AdminLaunch({
               );
               if (
                 address.protocol !== "https:" ||
+                address.username ||
+                address.password ||
+                address.hash ||
+                address.port ||
+                address.searchParams.size !== 1 ||
+                !/^\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(
+                  address.searchParams.get("request") || "",
+                ) ||
                 address.pathname !== "/compass/start"
               )
                 throw Error("Check the registered application.");
+              if (
+                !window.confirm(
+                  "Continue to " +
+                    address.hostname +
+                    " with your linked administrator account?",
+                )
+              )
+                return "No navigation. The unused request expires within two minutes.";
               window.location.assign(address.href);
               return "Continue with your linked account.";
             });

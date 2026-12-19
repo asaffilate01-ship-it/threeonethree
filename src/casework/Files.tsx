@@ -1,3 +1,6 @@
+import { Overview, Toolkit } from "./Operations";
+import { readPlan } from "./task";
+import { NextTask } from "./NextTask";
 import { supabase } from "@/integrations/supabase/client";
 import Review from "./Review";
 import Sources from "./Sources";
@@ -99,12 +102,17 @@ export function Workspace({
   const alerts = inScope.filter((e) => urgent(e, day));
   const scoped = inScope.filter(
     (e) =>
+      (tab !== "Inbox" ||
+        e.section === "Correspondence" ||
+        e.kind === "Message") &&
+      (tab !== "Calendar" || !!e.due) &&
       (tab !== "Alerts" || urgent(e, day)) &&
       (tab !== "My work" || e.assignee === user) &&
       (!stage || e.status === stage) &&
       (!kind || e.kind === kind) &&
       (!owner || e.assignee === owner) &&
       match(
+        e.id,
         e.title,
         e.topic,
         e.body,
@@ -117,6 +125,18 @@ export function Workspace({
     All: scoped,
     Overdue: scoped.filter((e) => e.status !== "Done" && e.due && e.due < day),
     "Due today": scoped.filter((e) => e.status !== "Done" && e.due === day),
+    Waiting: scoped.filter(
+      (e) =>
+        e.kind === "Task" &&
+        e.status !== "Done" &&
+        !!readPlan(e.body).plan.waiting.trim(),
+    ),
+    Critical: scoped.filter(
+      (e) =>
+        e.kind === "Task" &&
+        e.status !== "Done" &&
+        readPlan(e.body).plan.priority === "Critical",
+    ),
     Blocked: scoped.filter((e) => e.status === "Blocked"),
     Review: scoped.filter((e) => e.status === "Review"),
     ...(d.admin && tab !== "My work"
@@ -129,6 +149,7 @@ export function Workspace({
       Number(urgent(b, day)) - Number(urgent(a, day)) ||
       (a.due || "9999").localeCompare(b.due || "9999"),
   );
+  if (tab === "Calendar") results.sort((a, b) => a.due.localeCompare(b.due));
   function clearFilters() {
     focusQueue("All");
     find("");
@@ -152,8 +173,12 @@ export function Workspace({
   const portfolio = tab === "Projects";
   const tabs = [
     "Projects",
+    ...(d.admin ? ["Exceptions"] : []),
     "All entries",
     "My work",
+    "Inbox",
+    "Calendar",
+    "Tools",
     "Alerts",
     ...(d.projects.some((p) => p.rights.Work > 0) ? ["Release review"] : []),
     ...(d.projects.some((p) => p.rights.Work === 4) ? ["Set up"] : []),
@@ -162,7 +187,13 @@ export function Workspace({
   const shown = d.projects.filter(
     (p) => !d.archived?.includes(p.id) && match(p.name, p.territory, p.code),
   );
-  const list = ["My work", "All entries", "Alerts"].includes(tab);
+  const list = [
+    "My work",
+    "All entries",
+    "Alerts",
+    "Calendar",
+    "Inbox",
+  ].includes(tab);
   const existing = (d.existing || []).filter(
     (r) =>
       (!pid || pid === r.project) &&
@@ -263,6 +294,29 @@ export function Workspace({
         <p role="alert">Project unavailable. Check your access.</p>
       ) : (
         <>
+          {tab === "Exceptions" && !d.admin && (
+            <p role="alert">Administrator access required.</p>
+          )}
+          {tab === "Exceptions" && d.admin && (
+            <Overview
+              key={pid}
+              {...props}
+              day={day}
+              pid={pid}
+              open={open}
+              go={go}
+            />
+          )}
+          {tab === "Tools" && (
+            <Toolkit
+              key={pid}
+              {...props}
+              day={day}
+              pid={pid}
+              open={open}
+              go={go}
+            />
+          )}
           {tab === "Release review" && tabs.includes(tab) && (
             <Review key={pid} d={d} pid={pid} user={user} open={open} />
           )}
@@ -418,7 +472,7 @@ export function Workspace({
           {portfolio && (
             <div className={grid ? "tiles" : "grid gap-2"}>
               {!shown.length && <p>No projects in this view.</p>}
-              {shown.map((p) => {
+              {shown.slice(0, limit).map((p) => {
                 const historic = (d.existing || []).filter(
                   (r) => r.project === p.id,
                 );
@@ -482,12 +536,20 @@ export function Workspace({
                     </span>
                   </div>
                   <h2>{e.title}</h2>
+                  {e.kind === "Task" && (
+                    <p>
+                      {readPlan(e.body).plan.priority} ·{" "}
+                      {readPlan(e.body).plan.minutes} min{" "}
+                      {readPlan(e.body).plan.waiting &&
+                        " · Waiting for " + readPlan(e.body).plan.waiting}
+                    </p>
+                  )}
                   <Dispatch {...props} entry={e} />
                   <p>
                     {e.kind} · {e.topic} · Assigned to {name(e.assignee)}
                   </p>
                   <div className="line-clamp-3 whitespace-pre-wrap">
-                    {e.body}
+                    {e.kind === "Task" ? readPlan(e.body).text : e.body}
                   </div>
                   <div className="line">
                     <small>
@@ -495,11 +557,56 @@ export function Workspace({
                       {new Date(e.changed).toLocaleString("en-GB")}
                     </small>
                     <div className="flex gap-2 flex-wrap">
+                      {e.kind === "Task" &&
+                        d.projects.find((p) => p.id === e.project)?.rights
+                          .Work === 4 && <NextTask e={e} refresh={refresh} />}
+                      {e.kind === "Inbound record" &&
+                        d.projects.find((p) => p.id === e.project)?.rights
+                          .Correspondence >= 3 && (
+                          <button
+                            onClick={() =>
+                              open({
+                                ...blank(
+                                  d.projects.find((p) => p.id === e.project),
+                                  user,
+                                ),
+                                section: "Correspondence",
+                                kind: "Email draft",
+                                title: ("Re: " + e.title).slice(0, 200),
+                                topic: e.topic || e.id,
+                              })
+                            }
+                          >
+                            Draft reply
+                          </button>
+                        )}
+                      {e.kind === "Task" &&
+                        d.projects.find((p) => p.id === e.project)?.rights
+                          .Work >= 3 && (
+                          <button
+                            onClick={() =>
+                              open({
+                                ...blank(
+                                  d.projects.find((p) => p.id === e.project),
+                                  user,
+                                ),
+                                section: "Work",
+                                kind: "Task",
+                                title: ("Follow up · " + e.title).slice(0, 200),
+                                topic: "Parent " + e.id,
+                                body:
+                                  "Dependency: " + e.title + "\nNext action: ",
+                              })
+                            }
+                          >
+                            Add subtask
+                          </button>
+                        )}
                       {e.topic && (
                         <button
                           onClick={() => {
                             focusQueue("All");
-                            find(e.topic);
+                            find(e.topic.replace(/^Parent /, ""));
                             type("");
                             status("");
                             person("");
@@ -560,7 +667,8 @@ export function Workspace({
               ))}
             </>
           )}
-          {((list && results.length > limit) ||
+          {((portfolio && shown.length > limit) ||
+            (list && results.length > limit) ||
             (d.admin && tab === "Registers" && existing.length > limit) ||
             (d.admin && tab === "History" && history.length > limit)) && (
             <button onClick={() => expand(limit + 50)}>Show 50 more</button>

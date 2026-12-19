@@ -323,6 +323,43 @@ export default function Projects() {
               : "Select page"}
           </Button>
         )}
+        {admin && !archived && marked.length === 2 && (
+          <details className="w-full">
+            <summary className="cursor-pointer font-medium text-primary">
+              Compare selected records
+            </summary>
+            <div className="grid sm:grid-cols-2 gap-2 py-3">
+              {marked.map((p) => (
+                <section
+                  key={p.id}
+                  className="bg-card rounded-xl p-3 border min-w-0 break-words"
+                >
+                  <h2 className="font-semibold">
+                    {p.name} · {p.code}
+                  </h2>
+                  <p>
+                    {p.territory} · {p.stage} · {p.owner || "No owner"}
+                  </p>
+                  <p>{p.short_description || "Missing description"}</p>
+                  <p>
+                    Original title ·{" "}
+                    {sites?.get(p.id)?.title || "No imported title"}
+                  </p>
+                  <Link
+                    to={"/files?project=" + p.id}
+                    className="text-primary underline"
+                  >
+                    Inspect project file
+                  </Link>
+                </section>
+              ))}
+            </div>
+            <p>
+              Check both histories. Archiving preserves separate records and
+              does not transfer tasks or access.
+            </p>
+          </details>
+        )}
         {admin && !archived && marked.length > 0 && (
           <Button asChild>
             <Link

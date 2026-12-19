@@ -63,7 +63,7 @@ it("filters across the project grid and opens a single file", () => {
   expect(screen.getByText("New entry")).toBeInTheDocument();
 });
 it("flags due work and blockers but leaves closed entries out", () => {
-  expect(Object.keys(briefs)).toHaveLength(24);
+  expect(Object.keys(briefs)).toHaveLength(264);
   expect(urgent({ ...t, due: "2026-12-19" }, "2026-12-19")).toBe(true);
   expect(urgent({ ...t, status: "Blocked" }, "2026-12-19")).toBe(true);
   expect(
@@ -167,4 +167,49 @@ it("opens the correct project check with the matching brief", () => {
   expect(screen.getByLabelText("Details, findings and next step")).toHaveValue(
     briefs["Google indexing"],
   );
+});
+it("keeps the executive view closed to a staff deep link", () => {
+  render(
+    <MemoryRouter initialEntries={["/files?view=Exceptions"]}>
+      <Workspace d={desk} user="one" refresh={vi.fn()} signOut={vi.fn()} />
+    </MemoryRouter>,
+  );
+  expect(
+    screen.getByText("Administrator access required."),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Portfolio exceptions")).toBeNull();
+});
+it("excludes unrelated work from the inbox and drafts under correspondence rights", () => {
+  show({
+    ...desk,
+    projects: [{ ...p, rights: { Work: 2, Correspondence: 3 } }],
+    entries: [
+      t,
+      {
+        ...t,
+        id: "incoming",
+        title: "Access requested",
+        section: "Correspondence",
+        kind: "Inbound record",
+      },
+    ],
+  });
+  fireEvent.click(screen.getByText("Inbox"));
+  expect(screen.queryByText("Check sender")).toBeNull();
+  fireEvent.click(screen.getByText("Draft reply"));
+  expect(screen.getByLabelText("Title or subject")).toHaveValue(
+    "Re: Access requested",
+  );
+  expect(screen.getByLabelText("Case or thread reference")).toHaveValue(
+    "incoming",
+  );
+});
+it("denies tools outside project scope", () => {
+  show(desk);
+  fireEvent.click(screen.getByText("Tools"));
+  fireEvent.change(screen.getByLabelText("Choose a project"), {
+    target: { value: "test" },
+  });
+  expect(screen.queryByText("+ Account register")).toBeNull();
+  expect(screen.queryByText("Prepare an assistant request")).toBeNull();
 });

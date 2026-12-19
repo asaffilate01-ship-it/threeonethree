@@ -122,3 +122,32 @@
     font-size: 16px;
   }
 }
+.caseforms summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}
+.caseforms progress {
+  accent-color: hsl(var(--primary));
+  max-width: 100%;
+}
+@media screen {
+  .caseforms .print-extra {
+    display: none !important;
+  }
+}
+@media print {
+  .caseforms nav,
+  .caseforms .filters,
+  .caseforms button,
+  .caseforms a {
+    display: none !important;
+  }
+  .caseforms article {
+    break-inside: avoid;
+  }
+  .caseforms {
+    color: black;
+    background: white;
+  }
+}
