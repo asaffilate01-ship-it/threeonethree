@@ -59,7 +59,7 @@ export default function Infra() {
                   <Globe size={16} className="text-primary" />
                   <div>
                     <div className="text-sm font-medium text-foreground">{domain.domain_name}</div>
-                    <div className="text-xs text-muted-foreground">{(domain as any).projects?.name} · {domain.registrar || 'No registrar set'}</div>
+                    <div className="text-xs text-muted-foreground">{domain.projects?.name} · {domain.registrar || 'No registrar set'}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -101,7 +101,7 @@ export default function Infra() {
               {(hosting || []).map(h => (
                 <tr key={h.id} className="border-b border-border/30 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3 text-sm font-medium text-foreground">{h.provider}</td>
-                  <td className="px-5 py-3 text-xs text-muted-foreground font-mono">{(h as any).projects?.code}</td>
+                  <td className="px-5 py-3 text-xs text-muted-foreground font-mono">{h.projects?.code}</td>
                   <td className="px-5 py-3"><span className="text-xs capitalize bg-muted px-2 py-0.5 rounded text-muted-foreground">{h.environment}</span></td>
                   <td className="px-5 py-3 text-xs text-muted-foreground capitalize">{h.hosting_type || '—'}</td>
                   <td className="px-5 py-3 text-right text-sm text-foreground">{h.monthly_cost_gbp ? `£${Number(h.monthly_cost_gbp)}` : '—'}</td>
@@ -121,7 +121,7 @@ export default function Infra() {
               <div key={e.id} className="flex items-center justify-between py-3 px-4 rounded-lg bg-muted/20 border border-border/30">
                 <div>
                   <div className="text-sm font-medium text-foreground">{e.provider}</div>
-                  <div className="text-xs text-muted-foreground">{(e as any).projects?.name} · {e.primary_domain || 'No domain set'}</div>
+                  <div className="text-xs text-muted-foreground">{e.projects?.name} · {e.primary_domain || 'No domain set'}</div>
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
@@ -147,7 +147,7 @@ export default function Infra() {
                 <div className="flex items-center gap-3">
                   <Shield size={16} className={cert.is_active ? "text-success" : "text-destructive"} />
                   <div>
-                    <div className="text-sm font-medium text-foreground">{(cert as any).domains?.domain_name}</div>
+                    <div className="text-sm font-medium text-foreground">{cert.domains?.domain_name}</div>
                     <div className="text-xs text-muted-foreground">{cert.provider || 'Unknown provider'} · {cert.is_free ? 'Free' : 'Paid'}</div>
                   </div>
                 </div>

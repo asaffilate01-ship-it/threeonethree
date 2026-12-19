@@ -34,7 +34,7 @@ export default function Integrations() {
   // Group by integration
   const byIntegration: Record<string, { name: string; category: IntegrationCategory; vendor: string | null; items: typeof allPI }> = {};
   allPI.forEach(pi => {
-    const int = (pi as any).integrations;
+    const int = pi.integrations;
     if (!int) return;
     if (!byIntegration[int.id]) {
       byIntegration[int.id] = { name: int.name, category: int.category, vendor: int.vendor, items: [] };
@@ -95,8 +95,8 @@ export default function Integrations() {
             {missingEssentials.map(pi => (
               <div key={pi.id} className="flex items-center justify-between py-2 px-3 rounded-lg bg-destructive/5 border border-destructive/10">
                 <div>
-                  <span className="text-sm text-foreground">{(pi as any).integrations?.name}</span>
-                  <span className="text-xs text-muted-foreground ml-2">— {(pi as any).projects?.name}</span>
+                  <span className="text-sm text-foreground">{pi.integrations?.name}</span>
+                  <span className="text-xs text-muted-foreground ml-2">— {pi.projects?.name}</span>
                 </div>
                 <span className="text-xs bg-destructive/10 text-destructive px-2 py-0.5 rounded font-medium">Not Configured</span>
               </div>
@@ -124,7 +124,7 @@ export default function Integrations() {
                 <div className="space-y-1.5">
                   {group.items.map(pi => (
                     <div key={pi.id} className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground font-mono">{(pi as any).projects?.code}</span>
+                      <span className="text-muted-foreground font-mono">{pi.projects?.code}</span>
                       <div className="flex items-center gap-2">
                         <div className="flex items-center gap-1">
                           {pi.is_configured ? <CheckCircle2 size={12} className="text-success" /> : <XCircle size={12} className="text-muted-foreground" />}

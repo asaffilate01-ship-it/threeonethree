@@ -1,35 +1,21 @@
 // Disposable fixture only. See docs/PROJECT_FILES.md for legacy accommodations.
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync, readdirSync } from "node:fs";
+import { plan } from "./migration-plan.mjs";
 const db = new PGlite();
 await db.exec(`create role authenticated;create role anon;create role service_role;create schema auth;grant usage on schema auth to authenticated;
-create table public.project_settings(project_id uuid);alter table public.project_settings enable row level security;
+
 create publication supabase_realtime;
 create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
 create function auth.uid()returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
 create function auth.jwt()returns jsonb language sql stable as $$ select '{"aal":"aal2"}'::jsonb $$;`);
-for (let file of readdirSync("supabase/migrations").sort((a, b) =>
-  a
-    .replace("20260905000400", "20260905215454")
-    .localeCompare(b.replace("20260905000400", "20260905215454")),
-)) {
-  if (file.startsWith("20260906090000")) continue;
-  if (file.startsWith("20260906110000"))
-    await db.exec(
-      readFileSync(
-        "supabase/migrations/20261219145000_profile_audit_key.sql",
-        "utf8",
-      ),
-    );
-  try {
-    await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
-  } catch (e) {
-    console.log(file, e.message, e.position, e.detail, e.where);
-    process.exit(1);
-  }
+for(const {file,sql} of plan()){
+ try {await db.exec(sql)} catch(error){console.error(file,error.message);throw error}
 }
-console.log("Adjusted historical fixture loaded");
+assert.equal((await db.query("select count(*)::int n from public.operating_tasks where id='setup-15'")).rows[0].n,1)
+assert.equal((await db.query("select count(*)::int n from public.operations_audit_log where table_name='project_profiles' and row_id is not null")).rows[0].n>0,true)
+assert.equal((await db.query("select count(*)::int n from information_schema.columns where table_schema='public' and table_name='project_settings'")).rows[0].n,9)
+console.log("Canonical installation plan passed");
 try {
   await db.exec(`insert into auth.users(id,email)values('00000000-0000-4000-8000-000000000001','admin@example.test'),('00000000-0000-4000-8000-000000000002','staff@example.test');
 insert into public.user_roles(user_id,role)values('00000000-0000-4000-8000-000000000001','admin') on conflict do nothing;

@@ -93,7 +93,7 @@ export default function AssignChecklistModal({ projectId, projectName, trigger }
               <SelectContent>
                 {(templates || []).map(t => (
                   <SelectItem key={t.id} value={t.id}>
-                    {t.name} ({(t as any).checklist_template_items?.length || 0} items)
+                    {t.name} ({t.checklist_template_items?.length || 0} items)
                   </SelectItem>
                 ))}
               </SelectContent>

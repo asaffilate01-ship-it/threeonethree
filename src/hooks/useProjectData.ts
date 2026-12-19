@@ -30,13 +30,14 @@ export interface ProjectWithRelations extends Project {
   project_integrations: (ProjectIntegration & {
     integrations: Integration | null;
   })[];
-  project_subsidiary_apps?: any[];
-  project_apis?: any[];
-  project_additional_work?: any[];
-  project_compliance?: any[];
-  project_investments?: any[];
-  project_overheads?: any[];
-  project_subscription_tiers?: any[];
+  project_countries?: Tables<'project_countries'>[];
+  project_subsidiary_apps?: Tables<'project_subsidiary_apps'>[];
+  project_apis?: Tables<'project_apis'>[];
+  project_additional_work?: Tables<'project_additional_work'>[];
+  project_compliance?: Tables<'project_compliance'>[];
+  project_investments?: Tables<'project_investments'>[];
+  project_overheads?: Tables<'project_overheads'>[];
+  project_subscription_tiers?: Tables<'project_subscription_tiers'>[];
 }
 
 export function useProjects() {

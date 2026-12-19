@@ -49,7 +49,7 @@ export default function Checklists() {
     }> = {};
 
     (checklistItems || []).forEach(item => {
-      const proj = (item as any).projects;
+      const proj = item.projects;
       if (!proj) return;
       const label = item.checklist_template_items?.label || '';
       const matchSearch = !search || label.toLowerCase().includes(search.toLowerCase()) || proj.name.toLowerCase().includes(search.toLowerCase());
@@ -86,7 +86,7 @@ export default function Checklists() {
   const toggleProject = (id: string) => {
     setExpandedProjects(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
   };
@@ -158,7 +158,7 @@ export default function Checklists() {
         {byProject.map(proj => {
           const isExpanded = expandedProjects.has(proj.projectId);
           // Group items by category
-          const byCategory: Record<string, any[]> = {};
+          const byCategory: Record<string, typeof checklistItems> = {};
           (proj.items || []).forEach(item => {
             const cat = item.checklist_template_items?.category || 'General';
             if (!byCategory[cat]) byCategory[cat] = [];
@@ -190,7 +190,7 @@ export default function Checklists() {
                     <div key={category} className="pt-3">
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 capitalize">{category}</h4>
                       <div className="space-y-0.5">
-                        {items.map((item: any) => (
+                        {items.map((item) => (
                           <div key={item.id} className="flex items-center gap-3 py-1.5 px-3 rounded-lg hover:bg-muted/20 transition-colors">
                             {item.is_done
                               ? <CheckCircle2 size={14} className="text-success shrink-0" />

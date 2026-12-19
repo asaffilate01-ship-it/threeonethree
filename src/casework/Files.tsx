@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { LayoutGrid, List, Plus, RefreshCw } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/useAuth";
 import { Desk, Entry, blank, rpc, stages, urgent } from "./model";
 import { Access, Editor, Pack } from "./Forms";
 import "./files.css";

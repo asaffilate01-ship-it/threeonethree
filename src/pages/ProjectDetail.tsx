@@ -92,7 +92,7 @@ export default function ProjectDetail() {
   // Track last opened
   useEffect(() => {
     if (id) {
-      supabase.from('projects').update({ last_opened_at: new Date().toISOString() } as any).eq('id', id).then();
+      supabase.from('projects').update({ last_opened_at: new Date().toISOString() }).eq('id', id).then();
     }
   }, [id]);
 
@@ -130,41 +130,41 @@ export default function ProjectDetail() {
   const totalMonthly = monthlyFromCosts + monthlyFromHosting + monthlyFromEmail + (annualFromDomains / 12);
 
   const toggleProjectField = async (field: string, value: boolean) => {
-    const { error } = await supabase.from('projects').update({ [field]: value } as any).eq('id', project.id);
+    const { error } = await supabase.from('projects').update({ [field]: value }).eq('id', project.id);
     if (error) { toast.error('Failed to update'); return; }
     queryClient.invalidateQueries({ queryKey: ['project', project.id] });
   };
 
-  const deleteItem = async (table: string, itemId: string) => {
-    const { error } = await supabase.from(table as any).delete().eq('id', itemId);
+  const deleteItem = async (table: 'project_additional_work' | 'project_apis' | 'project_compliance' | 'project_countries' | 'project_investments' | 'project_overheads' | 'project_subscription_tiers' | 'project_subsidiary_apps', itemId: string) => {
+    const { error } = await supabase.from(table).delete().eq('id', itemId);
     if (error) { toast.error('Delete failed'); return; }
     queryClient.invalidateQueries({ queryKey: ['project', project.id] });
     toast.success('Deleted');
   };
 
   const addSubsidiaryApp = async (data: Record<string, string>) => {
-    const { error } = await supabase.from('project_subsidiary_apps' as any).insert({ project_id: project.id, name: data.name, description: data.description, notes: data.notes });
+    const { error } = await supabase.from('project_subsidiary_apps').insert({ project_id: project.id, name: data.name, description: data.description, notes: data.notes });
     if (error) { toast.error('Failed to add'); return; }
     queryClient.invalidateQueries({ queryKey: ['project', project.id] });
     toast.success('App added');
   };
 
   const addApi = async (data: Record<string, string>) => {
-    const { error } = await supabase.from('project_apis' as any).insert({ project_id: project.id, name: data.name, vendor: data.vendor, notes: data.notes });
+    const { error } = await supabase.from('project_apis').insert({ project_id: project.id, name: data.name, vendor: data.vendor, notes: data.notes });
     if (error) { toast.error('Failed to add'); return; }
     queryClient.invalidateQueries({ queryKey: ['project', project.id] });
     toast.success('API added');
   };
 
   const addAdditionalWork = async (data: Record<string, string>) => {
-    const { error } = await supabase.from('project_additional_work' as any).insert({ project_id: project.id, name: data.name, notes: data.notes });
+    const { error } = await supabase.from('project_additional_work').insert({ project_id: project.id, name: data.name, notes: data.notes });
     if (error) { toast.error('Failed to add'); return; }
     queryClient.invalidateQueries({ queryKey: ['project', project.id] });
     toast.success('Work item added');
   };
 
   const addCompliance = async (data: Record<string, string>) => {
-    const { error } = await supabase.from('project_compliance' as any).insert({
+    const { error } = await supabase.from('project_compliance').insert({
       project_id: project.id, name: data.name, cost_gbp: data.cost_gbp ? Number(data.cost_gbp) : null,
       expiry_date: data.expiry_date || null, notes: data.notes
     });
@@ -174,7 +174,7 @@ export default function ProjectDetail() {
   };
 
   const addInvestment = async (data: Record<string, string>) => {
-    const { error } = await supabase.from('project_investments' as any).insert({
+    const { error } = await supabase.from('project_investments').insert({
       project_id: project.id, investor_name: data.investor_name,
       amount_gbp: data.amount_gbp ? Number(data.amount_gbp) : 0,
       shares_percent: data.shares_percent ? Number(data.shares_percent) : null,
@@ -186,7 +186,7 @@ export default function ProjectDetail() {
   };
 
   const addOverhead = async (data: Record<string, string>) => {
-    const { error } = await supabase.from('project_overheads' as any).insert({
+    const { error } = await supabase.from('project_overheads').insert({
       project_id: project.id, category: data.category, name: data.name,
       amount_gbp: data.amount_gbp ? Number(data.amount_gbp) : 0,
       frequency: data.frequency || 'monthly', notes: data.notes
@@ -197,7 +197,7 @@ export default function ProjectDetail() {
   };
 
   const addSubscriptionTier = async (data: Record<string, string>) => {
-    const { error } = await supabase.from('project_subscription_tiers' as any).insert({
+    const { error } = await supabase.from('project_subscription_tiers').insert({
       project_id: project.id, tier_name: data.tier_name,
       price_gbp: data.price_gbp ? Number(data.price_gbp) : null,
       billing_period: data.billing_period || 'monthly', features: data.features, notes: data.notes,
@@ -215,26 +215,26 @@ export default function ProjectDetail() {
       annual_cost_gbp: data.annual_cost_gbp ? Number(data.annual_cost_gbp) : null,
       one_off_cost_gbp: data.one_off_cost_gbp ? Number(data.one_off_cost_gbp) : null,
       paid_by: data.paid_by || null, notes: data.notes
-    } as any);
+    });
     if (error) { toast.error('Failed to add cost'); return; }
     queryClient.invalidateQueries({ queryKey: ['project', project.id] });
     toast.success('Cost added');
   };
 
-  const toggleItemStatus = async (table: string, itemId: string, currentStatus: string) => {
+  const toggleItemStatus = async (table: 'project_additional_work' | 'project_apis' | 'project_compliance' | 'project_subsidiary_apps', itemId: string, currentStatus: string) => {
     const newStatus = currentStatus === 'done' ? 'to_do' : 'done';
-    const { error } = await supabase.from(table as any).update({ status: newStatus }).eq('id', itemId);
+    const { error } = await supabase.from(table).update({ status: newStatus }).eq('id', itemId);
     if (error) { toast.error('Update failed'); return; }
     queryClient.invalidateQueries({ queryKey: ['project', project.id] });
   };
 
   const updateSocialUrl = async (field: string, value: string) => {
-    const { error } = await supabase.from('projects').update({ [field]: value } as any).eq('id', project.id);
+    const { error } = await supabase.from('projects').update({ [field]: value }).eq('id', project.id);
     if (error) toast.error('Failed to save');
     else queryClient.invalidateQueries({ queryKey: ['project', project.id] });
   };
 
-  const p = project as any; // for new fields
+  const p = project;
 
   return (
     <div className="space-y-6 max-w-6xl">
@@ -348,7 +348,7 @@ export default function ProjectDetail() {
             {/* Delivery Type */}
             <div className="glass-card rounded-xl p-5">
               <h3 className="text-sm font-semibold text-foreground mb-3">Delivery Type</h3>
-              <Select value={p.delivery_type || 'saas_only'} onValueChange={v => { supabase.from('projects').update({ delivery_type: v } as any).eq('id', project.id).then(() => queryClient.invalidateQueries({ queryKey: ['project', project.id] })); }}>
+              <Select value={p.delivery_type || 'saas_only'} onValueChange={v => { supabase.from('projects').update({ delivery_type: v }).eq('id', project.id).then(() => queryClient.invalidateQueries({ queryKey: ['project', project.id] })); }}>
                 <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="saas_only">SaaS Only</SelectItem>
@@ -376,7 +376,7 @@ export default function ProjectDetail() {
                     { key: 'currency', label: 'Currency (e.g. GBP, USD, AED)' },
                     { key: 'notes', label: 'Notes', type: 'textarea' },
                   ]} onSave={async (data) => {
-                    const { error } = await supabase.from('project_countries' as any).insert({
+                    const { error } = await supabase.from('project_countries').insert({
                       project_id: project.id, country_name: data.country_name,
                       country_code: (data.country_code || '').toUpperCase(), currency: (data.currency || 'GBP').toUpperCase(), notes: data.notes
                     });
@@ -388,7 +388,7 @@ export default function ProjectDetail() {
               </div>
               {p.is_multi_country && (p.project_countries || []).length > 0 && (
                 <div className="space-y-2 mt-3">
-                  {(p.project_countries || []).map((c: any) => (
+                  {(p.project_countries || []).map((c) => (
                     <div key={c.id} className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/20 border border-border/30">
                       <div className="flex items-center gap-3">
                         <span className="text-xs font-bold text-foreground bg-muted px-1.5 py-0.5 rounded">{c.country_code}</span>
@@ -625,7 +625,7 @@ export default function ProjectDetail() {
                 ]} onSave={addSubsidiaryApp} />
               </div>
               <div className="space-y-2">
-                {(p.project_subsidiary_apps || []).map((app: any) => (
+                {(p.project_subsidiary_apps || []).map((app) => (
                   <div key={app.id} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/20 border border-border/30">
                     <div className="flex items-center gap-3">
                       <button onClick={() => toggleItemStatus('project_subsidiary_apps', app.id, app.status)}>
@@ -658,7 +658,7 @@ export default function ProjectDetail() {
                 ]} onSave={addApi} />
               </div>
               <div className="space-y-2">
-                {(p.project_apis || []).map((api: any) => (
+                {(p.project_apis || []).map((api) => (
                   <div key={api.id} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/20 border border-border/30">
                     <div className="flex items-center gap-3">
                       <button onClick={() => toggleItemStatus('project_apis', api.id, api.status)}>
@@ -689,7 +689,7 @@ export default function ProjectDetail() {
                 ]} onSave={addAdditionalWork} />
               </div>
               <div className="space-y-2">
-                {(p.project_additional_work || []).map((w: any) => (
+                {(p.project_additional_work || []).map((w) => (
                   <div key={w.id} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/20 border border-border/30">
                     <div className="flex items-center gap-3">
                       <button onClick={() => toggleItemStatus('project_additional_work', w.id, w.status)}>
@@ -786,7 +786,7 @@ export default function ProjectDetail() {
             {(project.project_integrations || []).length > 0 ? (
               <div className="space-y-2">
                 {project.project_integrations.map(pi => {
-                  const int = (pi as any).integrations;
+                  const int = pi.integrations;
                   return (
                     <div key={pi.id} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/20 border border-border/30">
                       <div>
@@ -850,11 +850,11 @@ export default function ProjectDetail() {
                         <tr key={cost.id} className="border-b border-border/30 hover:bg-muted/20">
                           <td className="px-3 py-2 text-sm text-foreground">{cost.cost_name}</td>
                           <td className="px-3 py-2 text-xs text-muted-foreground">{cost.vendor || '—'}</td>
-                          <td className="px-3 py-2 text-xs text-muted-foreground">{(cost as any).paid_by || '—'}</td>
+                          <td className="px-3 py-2 text-xs text-muted-foreground">{cost.paid_by || '—'}</td>
                           <td className="px-3 py-2 text-right text-sm text-foreground">£{Number(cost.monthly_cost_gbp || 0)}</td>
                           <td className="px-3 py-2 text-right text-sm text-muted-foreground">£{Number(cost.annual_cost_gbp || 0)}</td>
                           <td className="px-3 py-2 text-center">
-                            {(cost as any).is_reimbursed ? <CheckCircle2 size={14} className="text-success mx-auto" /> : <span className="text-xs text-muted-foreground">—</span>}
+                            {cost.is_reimbursed ? <CheckCircle2 size={14} className="text-success mx-auto" /> : <span className="text-xs text-muted-foreground">—</span>}
                           </td>
                         </tr>
                       ))}
@@ -877,7 +877,7 @@ export default function ProjectDetail() {
                 ]} onSave={addOverhead} />
               </div>
               <div className="space-y-2">
-                {(p.project_overheads || []).map((oh: any) => (
+                {(p.project_overheads || []).map((oh) => (
                   <div key={oh.id} className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/20 border border-border/30">
                     <div>
                       <div className="text-sm font-medium text-foreground">{oh.name}</div>
@@ -910,8 +910,8 @@ export default function ProjectDetail() {
               {/* Group tiers by country */}
               {(() => {
                 const tiers = p.project_subscription_tiers || [];
-                const grouped: Record<string, any[]> = {};
-                tiers.forEach((t: any) => {
+                const grouped: Record<string, typeof tiers> = {};
+                tiers.forEach((t) => {
                   const key = t.country_name || 'Global';
                   if (!grouped[key]) grouped[key] = [];
                   grouped[key].push(t);
@@ -920,7 +920,7 @@ export default function ProjectDetail() {
                   <div key={country} className="mb-4">
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{country}</h4>
                     <div className="space-y-1.5">
-                      {countryTiers.map((tier: any) => (
+                      {countryTiers.map((tier) => (
                         <div key={tier.id} className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/20 border border-border/30">
                           <div>
                             <div className="text-sm font-medium text-foreground">{tier.tier_name}</div>
@@ -955,7 +955,7 @@ export default function ProjectDetail() {
               ]} onSave={addCompliance} />
             </div>
             <div className="space-y-2">
-              {(p.project_compliance || []).map((c: any) => (
+              {(p.project_compliance || []).map((c) => (
                 <div key={c.id} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/20 border border-border/30">
                   <div className="flex items-center gap-3">
                     <button onClick={() => toggleItemStatus('project_compliance', c.id, c.status)}>
@@ -993,7 +993,7 @@ export default function ProjectDetail() {
               ]} onSave={addInvestment} />
             </div>
             <div className="space-y-2">
-              {(p.project_investments || []).map((inv: any) => (
+              {(p.project_investments || []).map((inv) => (
                 <div key={inv.id} className="flex items-center justify-between py-2.5 px-3 rounded-lg bg-muted/20 border border-border/30">
                   <div>
                     <div className="text-sm font-medium text-foreground">{inv.investor_name}</div>

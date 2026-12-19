@@ -56,7 +56,7 @@ export default function EditProjectModal({ project, open, onOpenChange }: EditPr
         revenue_model: project.revenue_model || '',
         stage: project.stage || 'idea',
         owner: project.owner || '',
-        delivery_type: (project as any).delivery_type || 'saas_only',
+        delivery_type: project.delivery_type || 'saas_only',
       });
     }
   }, [project, open]);
@@ -75,10 +75,10 @@ export default function EditProjectModal({ project, open, onOpenChange }: EditPr
       industry: form.industry || null,
       audience: form.audience || null,
       revenue_model: form.revenue_model || null,
-      stage: form.stage as any,
+      stage: form.stage as import('@/integrations/supabase/types').Tables<'projects'>['stage'],
       owner: form.owner || null,
       delivery_type: form.delivery_type || 'saas_only',
-    } as any).eq('id', project.id);
+    }).eq('id', project.id);
     setLoading(false);
     if (error) {
       toast.error('Failed to update: ' + error.message);

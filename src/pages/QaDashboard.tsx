@@ -119,14 +119,14 @@ export default function QaDashboard() {
     },
   });
 
-  const allIssues = issues || [];
+  const allIssues = useMemo(() => issues ?? [], [issues]);
 
   const filtered = useMemo(() => {
     return allIssues.filter(issue => {
       const matchSearch = !search ||
         issue.title.toLowerCase().includes(search.toLowerCase()) ||
         (issue.description || '').toLowerCase().includes(search.toLowerCase()) ||
-        ((issue as any).projects?.code || '').toLowerCase().includes(search.toLowerCase());
+        (issue.projects?.code || '').toLowerCase().includes(search.toLowerCase());
       const matchStatus = statusFilter === 'all' || issue.status === statusFilter;
       const matchCategory = categoryFilter === 'all' || issue.category === categoryFilter;
       const matchSeverity = severityFilter === 'all' || issue.severity === severityFilter;
@@ -155,7 +155,7 @@ export default function QaDashboard() {
               ['Title','Category','Severity','Status','Project','Reporter','Assigned','Environment','Created'].join(','),
               ...allIssues.map(i => [
                 `"${i.title.replace(/"/g,'""')}"`, i.category, i.severity, i.status,
-                (i as any).projects?.code || '', i.reported_by || '', i.assigned_to || '',
+                i.projects?.code || '', i.reported_by || '', i.assigned_to || '',
                 i.environment || '', new Date(i.created_at).toLocaleDateString()
               ].join(','))
             ].join('\n');
@@ -315,7 +315,7 @@ export default function QaDashboard() {
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium text-foreground truncate">{issue.title}</div>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs font-mono text-muted-foreground">{(issue as any).projects?.code}</span>
+                    <span className="text-xs font-mono text-muted-foreground">{issue.projects?.code}</span>
                     <span className="text-xs text-muted-foreground">·</span>
                     <span className="text-xs text-muted-foreground capitalize">{issue.category.replace(/_/g, ' ')}</span>
                     {issue.reported_by && <>
