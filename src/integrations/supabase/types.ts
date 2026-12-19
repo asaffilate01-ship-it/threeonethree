@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
@@ -28,6 +28,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -95,6 +96,7 @@ export type Database = {
           tokens_estimate: number | null
           usage_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           model?: string | null
@@ -143,7 +145,6 @@ export type Database = {
           approval_type: string
           approver_id: string | null
           case_id: string | null
-          client_onboarding_item_id: string | null
           created_at: string
           decided_at: string | null
           decision_notes: string | null
@@ -151,19 +152,18 @@ export type Database = {
           due_date: string | null
           evidence_id: string | null
           id: string
-          lifecycle_item_id: string | null
           project_id: string | null
           requested_by: string | null
           status: string
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           approval_type: string
           approver_id?: string | null
           case_id?: string | null
-          client_onboarding_item_id?: string | null
           created_at?: string
           decided_at?: string | null
           decision_notes?: string | null
@@ -171,7 +171,6 @@ export type Database = {
           due_date?: string | null
           evidence_id?: string | null
           id?: string
-          lifecycle_item_id?: string | null
           project_id?: string | null
           requested_by?: string | null
           status?: string
@@ -183,7 +182,6 @@ export type Database = {
           approval_type?: string
           approver_id?: string | null
           case_id?: string | null
-          client_onboarding_item_id?: string | null
           created_at?: string
           decided_at?: string | null
           decision_notes?: string | null
@@ -191,7 +189,6 @@ export type Database = {
           due_date?: string | null
           evidence_id?: string | null
           id?: string
-          lifecycle_item_id?: string | null
           project_id?: string | null
           requested_by?: string | null
           status?: string
@@ -252,6 +249,7 @@ export type Database = {
           id: string
           update_type: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           case_id: string
@@ -278,216 +276,6 @@ export type Database = {
           },
         ]
       }
-      back_office_items: {
-        Row: {
-          account_id: string | null
-          amount: number | null
-          archived_at: string | null
-          confidential: boolean
-          created_at: string
-          currency: string
-          description: string | null
-          due_date: string | null
-          entity_name: string | null
-          evidence_url: string | null
-          function_area: string
-          id: string
-          notes: string | null
-          owner_id: string | null
-          priority: string
-          project_id: string | null
-          recurrence: string | null
-          reviewer_id: string | null
-          status: string
-          territory: string
-          title: string
-          updated_at: string
-        }
-        Insert: {
-          account_id?: string | null
-          amount?: number | null
-          archived_at?: string | null
-          confidential?: boolean
-          created_at?: string
-          currency?: string
-          description?: string | null
-          due_date?: string | null
-          entity_name?: string | null
-          evidence_url?: string | null
-          function_area: string
-          id?: string
-          notes?: string | null
-          owner_id?: string | null
-          priority?: string
-          project_id?: string | null
-          recurrence?: string | null
-          reviewer_id?: string | null
-          status?: string
-          territory?: string
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          account_id?: string | null
-          amount?: number | null
-          archived_at?: string | null
-          confidential?: boolean
-          created_at?: string
-          currency?: string
-          description?: string | null
-          due_date?: string | null
-          entity_name?: string | null
-          evidence_url?: string | null
-          function_area?: string
-          id?: string
-          notes?: string | null
-          owner_id?: string | null
-          priority?: string
-          project_id?: string | null
-          recurrence?: string | null
-          reviewer_id?: string | null
-          status?: string
-          territory?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      client_onboarding_items: {
-        Row: {
-          account_id: string
-          approval_required: boolean
-          approval_status: string
-          archived_at: string | null
-          compliance_risk: string
-          created_at: string
-          description: string | null
-          due_date: string | null
-          evidence_url: string | null
-          id: string
-          next_review_date: string | null
-          notes: string | null
-          owner_id: string | null
-          reviewer_id: string | null
-          site_id: string | null
-          status: string
-          title: string
-          updated_at: string
-          workstream: string
-        }
-        Insert: {
-          account_id: string
-          approval_required?: boolean
-          approval_status?: string
-          archived_at?: string | null
-          compliance_risk?: string
-          created_at?: string
-          description?: string | null
-          due_date?: string | null
-          evidence_url?: string | null
-          id?: string
-          next_review_date?: string | null
-          notes?: string | null
-          owner_id?: string | null
-          reviewer_id?: string | null
-          site_id?: string | null
-          status?: string
-          title: string
-          updated_at?: string
-          workstream: string
-        }
-        Update: {
-          account_id?: string
-          approval_required?: boolean
-          approval_status?: string
-          archived_at?: string | null
-          compliance_risk?: string
-          created_at?: string
-          description?: string | null
-          due_date?: string | null
-          evidence_url?: string | null
-          id?: string
-          next_review_date?: string | null
-          notes?: string | null
-          owner_id?: string | null
-          reviewer_id?: string | null
-          site_id?: string | null
-          status?: string
-          title?: string
-          updated_at?: string
-          workstream?: string
-        }
-        Relationships: []
-      }
-      client_sites: {
-        Row: {
-          account_id: string
-          address: string | null
-          archived_at: string | null
-          created_at: string
-          external_reference: string | null
-          id: string
-          legal_name: string | null
-          manager_email: string | null
-          manager_name: string | null
-          manager_phone: string | null
-          parent_site_id: string | null
-          postcode: string | null
-          project_id: string | null
-          site_name: string
-          site_type: string
-          status: string
-          target_go_live: string | null
-          territory: string
-          trading_name: string | null
-          updated_at: string
-        }
-        Insert: {
-          account_id: string
-          address?: string | null
-          archived_at?: string | null
-          created_at?: string
-          external_reference?: string | null
-          id?: string
-          legal_name?: string | null
-          manager_email?: string | null
-          manager_name?: string | null
-          manager_phone?: string | null
-          parent_site_id?: string | null
-          postcode?: string | null
-          project_id?: string | null
-          site_name: string
-          site_type?: string
-          status?: string
-          target_go_live?: string | null
-          territory?: string
-          trading_name?: string | null
-          updated_at?: string
-        }
-        Update: {
-          account_id?: string
-          address?: string | null
-          archived_at?: string | null
-          created_at?: string
-          external_reference?: string | null
-          id?: string
-          legal_name?: string | null
-          manager_email?: string | null
-          manager_name?: string | null
-          manager_phone?: string | null
-          parent_site_id?: string | null
-          postcode?: string | null
-          project_id?: string | null
-          site_name?: string
-          site_type?: string
-          status?: string
-          target_go_live?: string | null
-          territory?: string
-          trading_name?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
       checklist_template_items: {
         Row: {
           category: string | null
@@ -498,6 +286,7 @@ export type Database = {
           sort_order: number | null
           template_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           id?: string
@@ -533,6 +322,7 @@ export type Database = {
           name: string
           stage: Database["public"]["Enums"]["project_stage"] | null
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           id?: string
@@ -570,6 +360,7 @@ export type Database = {
           territory: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           authority?: string | null
@@ -662,6 +453,7 @@ export type Database = {
           start_date: string | null
           vendor: string | null
         }
+        ComputedFields: never
         Insert: {
           annual_cost_gbp?: number | null
           cost_name: string
@@ -721,7 +513,6 @@ export type Database = {
       crm_accounts: {
         Row: {
           account_type: string
-          client_kind: string
           company_number: string | null
           created_at: string
           email: string | null
@@ -733,11 +524,9 @@ export type Database = {
           notes: string | null
           owner_id: string | null
           owner_label: string | null
-          parent_account_id: string | null
           phone: string | null
           project_id: string | null
           risk_rating: string | null
-          service_status: string
           stage: string
           tax_identifier: string | null
           territory: string
@@ -745,9 +534,9 @@ export type Database = {
           volume_label: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           account_type: string
-          client_kind?: string
           company_number?: string | null
           created_at?: string
           email?: string | null
@@ -759,11 +548,9 @@ export type Database = {
           notes?: string | null
           owner_id?: string | null
           owner_label?: string | null
-          parent_account_id?: string | null
           phone?: string | null
           project_id?: string | null
           risk_rating?: string | null
-          service_status?: string
           stage?: string
           tax_identifier?: string | null
           territory: string
@@ -773,7 +560,6 @@ export type Database = {
         }
         Update: {
           account_type?: string
-          client_kind?: string
           company_number?: string | null
           created_at?: string
           email?: string | null
@@ -785,11 +571,9 @@ export type Database = {
           notes?: string | null
           owner_id?: string | null
           owner_label?: string | null
-          parent_account_id?: string | null
           phone?: string | null
           project_id?: string | null
           risk_rating?: string | null
-          service_status?: string
           stage?: string
           tax_identifier?: string | null
           territory?: string
@@ -798,13 +582,6 @@ export type Database = {
           website?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "crm_accounts_parent_account_id_fkey"
-            columns: ["parent_account_id"]
-            isOneToOne: false
-            referencedRelation: "crm_accounts"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "crm_accounts_project_id_fkey"
             columns: ["project_id"]
@@ -845,6 +622,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           activity_type: string
@@ -917,6 +695,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           created_at?: string
@@ -975,6 +754,7 @@ export type Database = {
           updated_at: string
           value: number | null
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           created_at?: string
@@ -1051,6 +831,7 @@ export type Database = {
           ttl: number | null
           value: string
         }
+        ComputedFields: never
         Insert: {
           domain_id: string
           id?: string
@@ -1094,6 +875,7 @@ export type Database = {
           renew_date: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           annual_cost_gbp?: number | null
           auto_renew?: boolean | null
@@ -1155,6 +937,7 @@ export type Database = {
           provider: string
           spf_configured: boolean | null
         }
+        ComputedFields: never
         Insert: {
           annual_cost_gbp?: number | null
           dkim_configured?: boolean | null
@@ -1225,6 +1008,7 @@ export type Database = {
           updated_at: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           approved_at?: string | null
@@ -1318,6 +1102,7 @@ export type Database = {
           region: string | null
           start_date: string | null
         }
+        ComputedFields: never
         Insert: {
           annual_cost_gbp?: number | null
           environment?: string
@@ -1375,6 +1160,7 @@ export type Database = {
           notes: string | null
           vendor: string | null
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["integration_category"]
           docs_url?: string | null
@@ -1417,6 +1203,7 @@ export type Database = {
           trials: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audience_side: string
           budget?: number | null
@@ -1496,6 +1283,7 @@ export type Database = {
           notes: string | null
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           due_date?: string | null
@@ -1552,6 +1340,7 @@ export type Database = {
           territory: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -1629,6 +1418,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           completed_at?: string | null
@@ -1692,6 +1482,7 @@ export type Database = {
           updated_at: string
           workstream: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1773,6 +1564,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           assigned_to?: string | null
@@ -1853,6 +1645,7 @@ export type Database = {
           row_id: string
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_at?: string
@@ -1883,6 +1676,7 @@ export type Database = {
           email: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -1908,6 +1702,7 @@ export type Database = {
           project_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1958,6 +1753,7 @@ export type Database = {
           status: string
           vendor: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2009,6 +1805,7 @@ export type Database = {
           project_id: string
           template_item_id: string
         }
+        ComputedFields: never
         Insert: {
           done_at?: string | null
           id?: string
@@ -2056,126 +1853,6 @@ export type Database = {
           },
         ]
       }
-      project_lifecycle_items: {
-        Row: {
-          approval_required: boolean
-          approval_status: string
-          archived_at: string | null
-          created_at: string
-          description: string | null
-          due_date: string | null
-          evidence_url: string | null
-          id: string
-          notes: string | null
-          owner_id: string | null
-          priority: string
-          project_id: string
-          reviewer_id: string | null
-          status: string
-          title: string
-          updated_at: string
-          workstream: string
-        }
-        Insert: {
-          approval_required?: boolean
-          approval_status?: string
-          archived_at?: string | null
-          created_at?: string
-          description?: string | null
-          due_date?: string | null
-          evidence_url?: string | null
-          id?: string
-          notes?: string | null
-          owner_id?: string | null
-          priority?: string
-          project_id: string
-          reviewer_id?: string | null
-          status?: string
-          title: string
-          updated_at?: string
-          workstream: string
-        }
-        Update: {
-          approval_required?: boolean
-          approval_status?: string
-          archived_at?: string | null
-          created_at?: string
-          description?: string | null
-          due_date?: string | null
-          evidence_url?: string | null
-          id?: string
-          notes?: string | null
-          owner_id?: string | null
-          priority?: string
-          project_id?: string
-          reviewer_id?: string | null
-          status?: string
-          title?: string
-          updated_at?: string
-          workstream?: string
-        }
-        Relationships: []
-      }
-      project_profiles: {
-        Row: {
-          archived_at: string | null
-          brand_name: string
-          business_plan: string | null
-          created_at: string
-          features_status: string
-          launch_owner_id: string | null
-          legal_name: string | null
-          payer_model: string | null
-          pricing_summary: string | null
-          primary_territory: string
-          project_id: string
-          service_summary: string | null
-          slogan: string | null
-          target_customers: string | null
-          trademark_status: string
-          ui_ux_status: string
-          updated_at: string
-        }
-        Insert: {
-          archived_at?: string | null
-          brand_name: string
-          business_plan?: string | null
-          created_at?: string
-          features_status?: string
-          launch_owner_id?: string | null
-          legal_name?: string | null
-          payer_model?: string | null
-          pricing_summary?: string | null
-          primary_territory?: string
-          project_id: string
-          service_summary?: string | null
-          slogan?: string | null
-          target_customers?: string | null
-          trademark_status?: string
-          ui_ux_status?: string
-          updated_at?: string
-        }
-        Update: {
-          archived_at?: string | null
-          brand_name?: string
-          business_plan?: string | null
-          created_at?: string
-          features_status?: string
-          launch_owner_id?: string | null
-          legal_name?: string | null
-          payer_model?: string | null
-          pricing_summary?: string | null
-          primary_territory?: string
-          project_id?: string
-          service_summary?: string | null
-          slogan?: string | null
-          target_customers?: string | null
-          trademark_status?: string
-          ui_ux_status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       project_compliance: {
         Row: {
           cost_gbp: number | null
@@ -2187,6 +1864,7 @@ export type Database = {
           project_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           cost_gbp?: number | null
           created_at?: string
@@ -2242,6 +1920,7 @@ export type Database = {
           notes: string | null
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           country_name: string
@@ -2298,6 +1977,7 @@ export type Database = {
           monthly_cost_gbp: number | null
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           annual_cost_gbp?: number | null
           config_notes?: string | null
@@ -2362,6 +2042,7 @@ export type Database = {
           project_id: string
           shares_percent: number | null
         }
+        ComputedFields: never
         Insert: {
           amount_gbp?: number
           created_at?: string
@@ -2413,6 +2094,7 @@ export type Database = {
           project_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_level?: string
           id?: string
@@ -2467,6 +2149,7 @@ export type Database = {
           notes: string | null
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_gbp?: number
           category: string
@@ -2520,6 +2203,7 @@ export type Database = {
           platform: Database["public"]["Enums"]["platform_type"]
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_built?: boolean
@@ -2572,6 +2256,7 @@ export type Database = {
           setting_value: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2632,6 +2317,7 @@ export type Database = {
           project_id: string
           tier_name: string
         }
+        ComputedFields: never
         Insert: {
           billing_period?: string | null
           country_id?: string | null
@@ -2699,6 +2385,7 @@ export type Database = {
           project_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -2751,6 +2438,7 @@ export type Database = {
           project_id: string
           surface: Database["public"]["Enums"]["surface_type"]
         }
+        ComputedFields: never
         Insert: {
           auth_required?: boolean
           id?: string
@@ -2850,6 +2538,7 @@ export type Database = {
           whatsapp_configured: boolean | null
           whatsapp_number: string | null
         }
+        ComputedFields: never
         Insert: {
           analytics_configured?: boolean | null
           audience?: string | null
@@ -2985,6 +2674,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           actual_result?: string | null
           assigned_to?: string | null
@@ -3061,6 +2751,7 @@ export type Database = {
           notes: string | null
           provider: string | null
         }
+        ComputedFields: never
         Insert: {
           annual_cost_gbp?: number | null
           domain_id: string
@@ -3100,6 +2791,7 @@ export type Database = {
           task_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           label: string
@@ -3137,6 +2829,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           blocked_reason?: string | null
@@ -3213,6 +2906,7 @@ export type Database = {
           territory: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department: string
@@ -3270,6 +2964,7 @@ export type Database = {
           territory: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           can_be_brought_in_house?: boolean
@@ -3351,6 +3046,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -3382,6 +3078,7 @@ export type Database = {
           stage: Database["public"]["Enums"]["project_stage"] | null
           total_items: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_project_burn: {
@@ -3390,6 +3087,7 @@ export type Database = {
           id: string | null
           name: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -3399,7 +3097,6 @@ export type Database = {
         Returns: boolean
       }
       can_manage_operations: { Args: { _user_id: string }; Returns: boolean }
-      can_view_back_office: { Args: { _user_id: string }; Returns: boolean }
       can_view_operations: { Args: { _user_id: string }; Returns: boolean }
       can_view_project: {
         Args: { _project_id: string; _user_id: string }
