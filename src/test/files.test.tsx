@@ -70,3 +70,68 @@ it("flags due work and blockers but leaves closed entries out", () => {
     urgent({ ...t, status: "Done", due: "2026-12-15" }, "2026-12-19"),
   ).toBe(false);
 });
+
+it("counts urgent work only within the staff member's queue", () => {
+  show({
+    ...desk,
+    entries: [
+      { ...t, status: "Blocked" },
+      {
+        ...t,
+        id: "other",
+        title: "Other work",
+        status: "Blocked",
+        assignee: "two",
+      },
+      {
+        ...t,
+        id: "done",
+        title: "Closed work",
+        status: "Done",
+        due: "2000-01-01",
+      },
+    ],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Blocked 1" }));
+  expect(screen.getByText("Check sender")).toBeInTheDocument();
+  expect(screen.queryByText("Other work")).toBeNull();
+  expect(screen.queryByText("Closed work")).toBeNull();
+  expect(screen.getByRole("button", { name: "Overdue 0" })).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Clear filters"));
+  expect(screen.getByText("Closed work")).toBeInTheDocument();
+});
+it("preselects only active projects with management access for batch setup", () => {
+  const data = {
+    ...desk,
+    admin: true,
+    archived: ["old"],
+    projects: [
+      p,
+      { ...p, id: "old", name: "Archived" },
+      { ...p, id: "view", name: "Restricted", rights: { Work: 1 } },
+    ],
+  };
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: "/files",
+          search: "?view=Set+up",
+          state: { selected: ["test", "old", "view", "missing"] },
+        },
+      ]}
+    >
+      <Workspace user="one" d={data} signOut={vi.fn()} refresh={vi.fn()} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByLabelText("Alpha · A")).toBeChecked();
+  expect(screen.queryByText("Archived · A")).toBeNull();
+  expect(screen.queryByText("Restricted · A")).toBeNull();
+  expect(
+    screen.getByText(/unavailable projects were excluded/),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("Email accounts"));
+  expect(
+    screen.getByRole("button", { name: "Create up to 1 task" }),
+  ).toBeEnabled();
+});

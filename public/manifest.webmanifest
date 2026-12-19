@@ -1,6 +1,6 @@
 {
-  "name": "Group Control",
-  "short_name": "Group Control",
+  "name": "Project Compass",
+  "short_name": "Project Compass",
   "description": "Internal portfolio operations, CRM, compliance and delivery control.",
   "start_url": "/",
   "display": "standalone",
