@@ -1,3 +1,4 @@
+import { CompassBrand } from "@/components/CompassBrand";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
@@ -26,11 +27,12 @@ export default function Sidebar({
       )}
     >
       {/* Logo */}
-      <div className="flex h-14 items-center justify-between px-4 border-b border-sidebar-border">
+      <div className="flex min-h-16 items-center justify-between px-3 border-b border-sidebar-border">
         {!collapsed && (
-          <span className="text-sm font-semibold tracking-tight text-foreground">
+          <div className="flex items-center gap-2 text-sm font-semibold leading-tight">
+            <CompassBrand />
             Project Compass
-          </span>
+          </div>
         )}
         <button
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}

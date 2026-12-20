@@ -1,3 +1,4 @@
+import {CompassBrand} from "@/components/CompassBrand";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -45,20 +46,14 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center bg-background px-4 py-12">
+    <div className="compass-login min-h-[100dvh] flex items-center justify-center bg-background px-4 py-12">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         className="glass-card rounded-2xl p-6 sm:p-9 w-full max-w-md shadow-xl"
       >
         <div className="text-center mb-6">
-          <img
-            src="/group-control-icon.svg"
-            width="60"
-            height="60"
-            alt=""
-            className="mx-auto mb-4"
-          />
+          <CompassBrand/>
           <h1 className="text-2xl font-bold text-foreground tracking-tight">
             Project Compass
           </h1>

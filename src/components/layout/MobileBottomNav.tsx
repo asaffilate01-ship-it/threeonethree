@@ -103,7 +103,7 @@ export default function MobileBottomNav() {
       </nav>
 
       <Drawer open={quickOpen} onOpenChange={setQuickOpen}>
-        <DrawerContent className="max-h-[82dvh] rounded-t-3xl pb-safe">
+        <DrawerContent className="max-h-[82dvh] rounded-t-3xl overflow-y-auto overscroll-contain pb-safe">
           <DrawerHeader className="text-left">
             <DrawerTitle>Quick actions</DrawerTitle>
             <DrawerDescription>
@@ -133,6 +133,7 @@ export default function MobileBottomNav() {
               ["/projects", "Projects"],
               ["/files?view=My+work", "My work"],
               ["/files", "Project files"],
+              ["/files?view=Handbook", "PA handbook"],
               ["/crm", "CRM account"],
               ["/case-desk", "Case / approval"],
               ["/launch-control", "Project lifecycle"],
@@ -153,7 +154,7 @@ export default function MobileBottomNav() {
       </Drawer>
 
       <Drawer open={moreOpen} onOpenChange={setMoreOpen}>
-        <DrawerContent className="max-h-[88dvh] rounded-t-3xl pb-safe">
+        <DrawerContent className="max-h-[88dvh] rounded-t-3xl overflow-y-auto overscroll-contain pb-safe">
           <DrawerHeader className="text-left">
             <DrawerTitle>All workspaces</DrawerTitle>
             <DrawerDescription>

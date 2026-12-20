@@ -175,3 +175,36 @@
     display: none;
   }
 }
+
+/* The wordmark has dark lettering and needs a light backing in every theme. */
+.compass-brand {
+  display: block;
+  width: 86px;
+  height: 44px;
+  object-fit: contain;
+  background: white;
+  padding: 4px 6px;
+  border-radius: 10px;
+}
+.compass-login {
+  background: radial-gradient(ellipse at 20% 5%, #193452, transparent 55%), radial-gradient(ellipse at 95% 95%, #312231, transparent 55%), #080f1e;
+  padding-block: max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-bottom));
+}
+.compass-login .glass-card {border-color: #344359; background:#101c30; --muted-foreground:214 24% 73%}
+.compass-login .compass-brand { width:180px; height:88px; padding:8px 12px; margin:0 auto 22px; border-radius:16px }
+.compass-login button[type=submit] { background:#ffd369; color:#111827;font-weight:700 }
+.compass-login button[type=submit]:hover { background:#ffe39a }
+.compass-login button {min-height:44px}
+.compass-login input {border-color:#42516a}
+.overview-start,.file-hero {
+  background:linear-gradient(115deg,#182e4b,#112139 65%,#21283d);
+  border:1px solid #304360;
+  padding:clamp(16px,2vw,28px);
+  border-radius:20px;
+  color:#f8fafc;
+}
+.mobile-tab-bar .mobile-tab {font-size:12px;color:#afbed3;min-height:52px}
+.mobile-tab-bar .mobile-tab-active {color:#ffda78;background:#ffda7810}
+@media(prefers-reduced-motion:reduce){
+ .compass-login .glass-card{opacity:1!important;transform:none!important}
+}

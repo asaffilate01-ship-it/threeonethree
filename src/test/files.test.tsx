@@ -241,3 +241,31 @@ it("falls back to My work for an unavailable admin route", () => {
   expect(screen.getByText("Check sender")).toBeInTheDocument();
   expect(screen.queryByText("Import project tasks")).toBeNull();
 });
+
+it("filters the active directory by visible blocked work and resets", () => {
+  show({
+    ...desk,
+    admin: true,
+    projects: [p, { ...p, id: "b", name: "Beta" }],
+    entries: [{ ...t, status: "Blocked" }],
+  });
+  fireEvent.change(screen.getByLabelText("Filter projects by work"), {
+    target: { value: "Blocked work" },
+  });
+  expect(screen.queryByText("Beta")).toBeNull();
+  expect(screen.getByText("Alpha")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Clear filters"));
+  expect(screen.getByText("Beta")).toBeInTheDocument();
+});
+it("offers only role-appropriate destinations in the bottom menu", () => {
+  show(desk);
+  fireEvent.click(screen.getByRole("button", { name: "More workspace views" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.queryByText("Import")).toBeNull();
+  expect(dialog.queryByText("Access")).toBeNull();
+  fireEvent.change(dialog.getByLabelText("Find a workspace view"), {
+    target: { value: "hand" },
+  });
+  expect(dialog.getByText("Handbook")).toBeInTheDocument();
+  expect(dialog.queryByText("Cases")).toBeNull();
+});
