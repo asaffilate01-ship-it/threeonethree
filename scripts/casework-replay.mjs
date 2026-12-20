@@ -131,6 +131,89 @@ set test.uid='00000000-0000-4000-8000-000000000002';`);
   const e = (
     await db.query("select compass_save($1) id", [JSON.stringify(draft)])
   ).rows[0].id;
+  const upload = (v, content = "JVBERi0x") =>
+    db.query("select compass_documents($1,null,'test.pdf',$2,$3) versions", [
+      e,
+      content,
+      v,
+    ]);
+  assert.equal((await upload(0)).rows[0].versions.length, 1);
+  await assert.rejects(upload(0), /Reload versions/);
+  await assert.rejects(upload(1, "YWJj"), /Invalid file/);
+  assert.equal((await upload(1)).rows[0].versions.length, 2);
+  await db.exec("set test.uid='00000000-0000-4000-8000-000000000002'");
+  await assert.rejects(
+    db.query("select compass_documents($1,1)", [e]),
+    /Unavailable/,
+  );
+  await db.exec("set test.uid='" + admin + "'");
+  assert.equal(
+    (await db.query("select compass_documents($1,1) d", [e])).rows[0].d.data,
+    "JVBERi0x",
+  );
+  await assert.rejects(
+    db.query("select compass_approve($1,1,'SMS','bad')", [e]),
+  );
+  await assert.rejects(
+    db.query("select compass_approve($1,1,'Facebook','123456')", [e]),
+  );
+  const sms = (
+    await db.query("select compass_save($1) id", [JSON.stringify(draft)])
+  ).rows[0].id;
+  await db.query("select compass_approve($1,1,'WhatsApp','+441234567890')", [
+    sms,
+  ]);
+  const incoming = () =>
+    db.query(
+      "select compass_incoming($1,$2,'WhatsApp',$3,'+441234567890','Reply') inserted",
+      [p, admin, "SM" + "a".repeat(32)],
+    );
+  await assert.rejects(incoming());
+  await db.exec("reset role;set role service_role;set test.uid=''");
+  assert.equal((await incoming()).rows[0].inserted, true);
+  assert.equal((await incoming()).rows[0].inserted, false);
+  const chat = (
+    await db.query("select compass_take($1,array['WhatsApp']) j", [p])
+  ).rows[0].j;
+  assert.equal(chat.recipient, "+441234567890");
+  await db.query("select compass_finish($1,$2,true,'Accepted','twilio')", [
+    chat.id,
+    p,
+  ]);
+  await db.exec(
+    "reset role;set role authenticated;set test.uid='" + admin + "'",
+  );
+  console.log(
+    "Document versions, channel permissions, dispatch and duplicate import passed",
+  );
+  const series = {
+    ...draft,
+    kind: "Task",
+    due: "2028-01-31",
+    status: "Done",
+    body: 'Review\n\n[Compass task] {"priority":"Normal","repeat":"Monthly","minutes":20,"waiting":"Owner","depends":""}',
+  };
+  const seriesId = (
+    await db.query("select compass_save($1) id", [JSON.stringify(series)])
+  ).rows[0].id;
+  const repeatTopic = "Repeat " + seriesId + " 2028-02-29";
+  const repeats = (
+    await db.query("select compass_desk() d")
+  ).rows[0].d.entries.filter((x) => x.topic === repeatTopic);
+  assert.equal(repeats.length, 1);
+  assert.equal(repeats[0].status, "To do");
+  assert.equal(
+    JSON.parse(repeats[0].body.split("[Compass task] ")[1]).minutes,
+    0,
+  );
+  assert.equal(
+    (
+      await db.query("select compass_pack($1) n", [
+        JSON.stringify([{ ...series, status: "To do", topic: repeatTopic }]),
+      ])
+    ).rows[0].n,
+    0,
+  );
   const approve = () =>
     db.query("select compass_approve($1,1,'Resend','one@example.test') id", [
       e,
@@ -172,11 +255,28 @@ set test.uid='00000000-0000-4000-8000-000000000002';`);
   );
   const after = (await db.query("select compass_desk() d")).rows[0].d;
   assert.equal(
-    after.entries.filter((x) => x.kind === "Inbound record").length,
+    after.entries.filter(
+      (x) => x.reference === "twilio" && x.kind === "Outbound record",
+    ).length,
     1,
   );
   assert.equal(
-    after.entries.filter((x) => x.kind === "Outbound record").length,
+    after.entries.filter(
+      (x) =>
+        x.reference === "SM" + "a".repeat(32) && x.kind === "Inbound record",
+    ).length,
+    1,
+  );
+  assert.equal(
+    after.entries.filter(
+      (x) => x.kind === "Inbound record" && x.reference === "test",
+    ).length,
+    1,
+  );
+  assert.equal(
+    after.entries.filter(
+      (x) => x.kind === "Outbound record" && x.reference === "example",
+    ).length,
     1,
   );
   assert.equal(after.entries.find((x) => x.id === e).status, "Done");

@@ -137,6 +137,7 @@ type RPC = (
     | "compass_staff_only"
     | "compass_restrict"
     | "compass_desk"
+    | "compass_documents"
     | "compass_save"
     | "compass_grant"
     | "compass_pack",

@@ -1,3 +1,4 @@
+import { publish } from "./channels.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import RunwayML from "@runwayml/sdk";
@@ -31,6 +32,8 @@ export async function perform(job, c, send = post) {
   const t = c.tools[provider],
     key = process.env[t.secret];
   if (!key) throw Error("Missing project credential");
+  if (["WhatsApp", "SMS", "Facebook"].includes(provider))
+    return publish(job, t);
   if (provider === "Resend") {
     if (
       !t.from ||
@@ -219,7 +222,11 @@ export async function processNext(config, rpc, execute = perform) {
   const p = config.project;
   const job = await rpc("compass_take", {
     p,
-    enabled: Object.keys(config.tools),
+    enabled: Object.keys(config.tools).filter(
+      (k) =>
+        !["WhatsApp", "SMS", "Facebook"].includes(k) ||
+        config.tools[k].enabled === true,
+    ),
   });
   if (!job) return;
   let data;

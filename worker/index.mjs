@@ -1,3 +1,5 @@
+import { observations } from "./observations.mjs";
+import { receive, validateChannels } from "./channels.mjs";
 import { monitor } from "./monitor.mjs";
 import { readFileSync } from "node:fs";
 import { https, post, processNext, syncFolder } from "./actions.mjs";
@@ -7,6 +9,7 @@ const base = https(process.env.COMPASS_URL);
 const secret = process.env.COMPASS_SERVICE_KEY;
 if (!secret || !config.length || process.env.COMPASS_ACTIVATE !== "yes")
   throw Error("Worker inactive");
+validateChannels(config);
 const used = new Set(),
   projects = new Set();
 for (const c of config) {
@@ -24,6 +27,8 @@ const rpc = (name, args) =>
 const nextCheck = new Map();
 for (;;) {
   for (const c of config) {
+    if (c.monitor)
+      await observations({ ...c.monitor, project: c.project }, base, nextCheck);
     if (
       c.monitor?.enabled === true &&
       Date.now() >= (nextCheck.get(c.project) || 0)
@@ -43,6 +48,14 @@ for (;;) {
       if (c.tools) await processNext(c, rpc);
     } catch {
       console.error("Check dispatch for project", c.project);
+    }
+    for (const channel of ["SMS", "WhatsApp"]) {
+      try {
+        if (await receive(c, channel, rpc))
+          console.warn("Check message import window", c.project, channel);
+      } catch {
+        console.error("Check channel import", c.project, channel);
+      }
     }
     for (const m of c.mailboxes || [])
       for (const folder of ["Inbox", "Sent"]) {
