@@ -1,3 +1,4 @@
+import { Lifecycle } from "./Lifecycle";
 import { ImportPanel } from "./Import";
 import { Documents } from "./Documents";
 import { Overview, Toolkit } from "./Operations";
@@ -183,7 +184,9 @@ export function Workspace({
     "Tools",
     "Alerts",
     ...(d.projects.some((p) => p.rights.Work > 0) ? ["Release review"] : []),
-    ...(d.projects.some((p) => p.rights.Work === 4) ? ["Set up"] : []),
+    ...(d.projects.some((p) => p.rights.Work === 4)
+      ? ["Set up", "Lifecycle"]
+      : []),
     ...(d.admin
       ? ["Registers", "History", "Access", "Site links", "Import"]
       : []),
@@ -323,6 +326,9 @@ export function Workspace({
           )}
           {tab === "Release review" && tabs.includes(tab) && (
             <Review key={pid} d={d} pid={pid} user={user} open={open} />
+          )}
+          {tab === "Lifecycle" && tabs.includes(tab) && (
+            <Lifecycle key={pid} {...props} pid={pid} day={day} open={open} />
           )}
           {tab === "Set up" && tabs.includes(tab) && (
             <Pack
