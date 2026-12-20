@@ -119,6 +119,55 @@ set test.uid='00000000-0000-4000-8000-000000000002';`);
   const admin = "00000000-0000-4000-8000-000000000001";
   await assert.rejects(db.query("select compass_take($1,$2)", [p, ["Resend"]]));
   await db.exec("set test.uid='" + admin + "'");
+  const manifest = {
+    format: "compass-1",
+    source: "QA",
+    identity: "Source identity verified",
+    tasks: [
+      {
+        id: "QA-01",
+        title: "First unique check",
+        brief: "Test",
+        priority: "P0",
+        requires: [],
+      },
+      {
+        id: "QA-02",
+        title: "Second unique check",
+        brief: "Test",
+        priority: "P1",
+        requires: ["QA-01"],
+      },
+    ],
+  };
+  const target = before.projects[0];
+  const importPlan = async (op, doc = manifest) =>
+    (
+      await db.query(
+        "select compass_import($1,$2,$3,$4,$5,$6,'fixture-only') r",
+        [
+          target.id,
+          target.code,
+          target.name,
+          target.territory,
+          JSON.stringify(doc),
+          op,
+        ],
+      )
+    ).rows[0].r;
+  await assert.rejects(
+    importPlan("apply", { ...manifest, identity: "Unverified" }),
+  );
+  await assert.rejects(
+    importPlan("apply", { ...manifest, tasks: [...manifest.tasks].reverse() }),
+  );
+  assert.equal((await importPlan("preview")).new_count, 2);
+  assert.equal((await importPlan("apply")).new_count, 2);
+  assert.equal((await importPlan("apply")).new_count, 0);
+  await assert.rejects(importPlan("apply", { ...manifest, source: "OTHER" }));
+  await importPlan("rollback");
+  assert.equal((await importPlan("preview")).new_count, 2);
+  console.log("Preview, identity, ordering, replay and rollback passed");
   const draft = {
     project: p,
     kind: "Email draft",
