@@ -86,3 +86,25 @@ export function ledger(items: BackOfficeItem[], month: string) {
       a.income - a.cost - (b.income - b.cost),
   );
 }
+
+export function shiftSummary(entries: Entry[], day: string) {
+  const open = entries.filter((e) => e.status !== "Done");
+  const tasks = entries.filter((e) => e.kind === "Task");
+  const from = dayPlus(day, -6);
+  const due = tasks.filter((e) => e.due && e.due >= from && e.due <= day);
+  const upcoming = (low: number, high: number) => {
+    const after = dayPlus(day, low),
+      until = dayPlus(day, high);
+    return open.filter((e) => e.due && e.due > after && e.due <= until).length;
+  };
+  return [
+    "Due this week · " + due.length,
+    "Due this week and closed with evidence · " +
+      due.filter((e) => e.status === "Done" && e.reference?.trim()).length,
+    "Overdue · " + open.filter((e) => e.due && e.due < day).length,
+    "Blocked · " + open.filter((e) => e.status === "Blocked").length,
+    "Awaiting review · " + open.filter((e) => e.status === "Review").length,
+    "Deadlines in days 1–30 / 31–60 / 61–90 · " +
+      [upcoming(0, 30), upcoming(30, 60), upcoming(60, 90)].join(" / "),
+  ];
+}

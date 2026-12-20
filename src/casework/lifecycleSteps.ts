@@ -1,3 +1,4 @@
+import { handbookSteps } from "./handbookSteps";
 import type { Entry } from "./model";
 import { dayPlus } from "./report";
 
@@ -377,6 +378,7 @@ export const packs: Record<string, Step[]> = {
       "Usage versus goal | Renewal choices | Account closure, permitted export and offboarding route",
     ],
   ],
+  ...handbookSteps,
   "Case intake": [
     [
       "scope",
