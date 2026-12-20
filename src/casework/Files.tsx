@@ -1,3 +1,4 @@
+import { Documents } from "./Documents";
 import { Overview, Toolkit } from "./Operations";
 import { readPlan } from "./task";
 import { NextTask } from "./NextTask";
@@ -545,6 +546,7 @@ export function Workspace({
                     </p>
                   )}
                   <Dispatch {...props} entry={e} />
+                  <Documents key={e.id + "-" + e.revision} d={d} e={e} />
                   <p>
                     {e.kind} · {e.topic} · Assigned to {name(e.assignee)}
                   </p>

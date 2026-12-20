@@ -1,0 +1,52 @@
+name: Compass application and Android
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "worker/**"
+      - "native/**"
+      - "supabase/migrations/**"
+      - "scripts/casework-*.mjs"
+      - ".github/workflows/compass-checks.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Application checks
+        run: |
+          npm ci
+          npm run lint -- --max-warnings 0
+          npx tsc --noEmit -p tsconfig.app.json
+          npm test
+          npm run build
+      - name: Worker tests
+        run: |
+          npm ci --prefix worker
+          npm test --prefix worker
+      - name: Isolated migration replay
+        run: |
+          mkdir "$RUNNER_TEMP/checks"
+          cp scripts/{casework-db,casework-replay,migration-plan}.mjs "$RUNNER_TEMP/checks/"
+          npm install --prefix "$RUNNER_TEMP/checks" --ignore-scripts @electric-sql/pglite@0.6.3
+          node "$RUNNER_TEMP/checks/casework-db.mjs"
+          node "$RUNNER_TEMP/checks/casework-replay.mjs"
+      - name: Sync platforms and compile Android debug
+        run: |
+          npm ci --prefix native
+          npm run prepare:apps --prefix native
+          cd native/android
+          ./gradlew --no-daemon --init-script ../ci.init.gradle assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk

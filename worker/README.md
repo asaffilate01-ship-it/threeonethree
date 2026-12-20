@@ -48,3 +48,28 @@ Leave monitor absent to disable. When explicitly enabled on an activated worker,
 ```
 
 Put this block inside the matching project configuration. Only list expected files for that product. Source review samples the first 100 workflow runs for the branch revision and the first 100 open pull requests. It checks source markers on a complete tree and logs counts. Absence creates a review task per revision and signal via the same duplicate-safe task procedure. Generated or externally hosted files may be absent from Git. A failed API call is logged separately. No credentials or repository names are written into tasks. Disable and restart the worker to stop polling. Review existing tasks separately.
+
+## Optional communications and observations
+
+Requires the channels migration and an activated worker. The following are disabled examples. Put only the required items inside each project's tools. Secret fields name server environment variables. Use a separate Twilio account or subaccount per project with its matching auth token and a dedicated sender. Never reuse a channel address across projects.
+
+```json
+{
+  "SMS":{"enabled":false,"incoming":false,"account":"AC_REPLACE","from":"+441234567890","secret":"SMS_TOKEN","owner":"ADMIN_UUID"},
+  "WhatsApp":{"enabled":false,"incoming":false,"account":"AC_REPLACE","from":"+441234567890","secret":"WA_TOKEN","owner":"ADMIN_UUID"},
+  "Facebook":{"enabled":false,"page":"REPLACE_PAGE_ID","version":"v27.0","secret":"PAGE_TOKEN"}
+}
+```
+
+Incoming polls the newest 100 messages to the channel each cycle, including recent history on first activation. Only inbound international numeric senders are imported. Media stays with the provider. Review the import window warning and reconcile outages or higher volumes with the provider. Message IDs are deduplicated in the database. Outgoing requires enabled, admin MFA, reviewed text, destination and separate approval. Only free-form WhatsApp text is supported. Check opt-outs, messaging windows, template requirements and permission before approval. Facebook posts are public text only with a matching configured Page. Verify a controlled test Page and test recipient before live use. Reconcile uncertain outcomes manually.
+
+The following keys belong inside monitor alongside identity, keyEnv, passwordEnv, loginEnv and optional assignee. Each has a separate switch independent of repository monitoring. Omit unused settings.
+
+```json
+{
+  "health":{"enabled":false,"url":"https://example.test/health"},
+  "search":{"enabled":false,"site":"sc-domain:example.test","clientEnv":"GOOGLE_CLIENT","secretEnv":"GOOGLE_SECRET","refreshEnv":"SEARCH_READ_REFRESH"}
+}
+```
+
+Use an operator-controlled public health endpoint without a query or redirects. Deny private network egress. Each failed five-minute sample attempts one review task per UTC day. A task requires manual resolution. Use a Search Console read-only OAuth grant restricted to the intended property. A weekly review task displays up to 20 queries for a seven-day period ending three days before polling, including clicks, impressions, CTR and average position. Only enable where query data may be visible to Work users. Schedules restart with the process. The service processes projects sequentially and these intervals are minimums. Monitor worker logs and reconcile missed intervals.

@@ -95,8 +95,8 @@ export function Editor({
             {e.id ? "File entry" : "New entry"} · {project?.name}
           </DialogTitle>
           <DialogDescription>
-            Saving does not send. Only approved drafts or AI requests can be
-            dispatched. Keep credentials out of files.
+            Saving does not send. Only approved drafts, posts or AI requests can
+            be dispatched. Keep credentials out of files.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -170,7 +170,11 @@ export function Editor({
                   value={e.kind}
                   onChange={(ev) => change({ kind: ev.target.value })}
                 >
-                  {options(sections[e.section])}
+                  {sections[e.section].map((k) => (
+                    <option value={k} key={k}>
+                      {k === "Email draft" ? "Email draft · SMS · WhatsApp" : k}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -273,7 +277,7 @@ export function Editor({
                     />
                   </label>
                   <label>
-                    Repeat after completion
+                    Automatically create the next task on completion
                     <select
                       disabled={!manager}
                       value={plan.repeat}
@@ -879,8 +883,17 @@ export function Access({ d, refresh }: Props) {
 export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
   const { run, busy, feedback } = useSave(refresh);
   const mail = entry.kind === "Email draft";
+  const social = entry.kind === "Content brief";
+  const [channel, pick] = useState(
+    /^(WhatsApp|SMS) [+]/.test(entry.topic)
+      ? entry.topic.split(" ")[0]
+      : "Resend",
+  );
   const job = d.jobs?.find((j) => j.entry === entry.id);
-  if (!d.admin || !["Email draft", "AI request"].includes(entry.kind))
+  if (
+    !d.admin ||
+    !["Email draft", "AI request", "Content brief"].includes(entry.kind)
+  )
     return null;
   if (job)
     return (
@@ -893,6 +906,9 @@ export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
           "Render",
           "MCP",
           "Resend",
+          "SMS",
+          "WhatsApp",
+          "Facebook",
         ].includes(job.provider)
           ? job.provider
           : "Connected service"}{" "}
@@ -912,13 +928,22 @@ export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
         onSubmit={(ev) => {
           ev.preventDefault();
           const form = new FormData(ev.currentTarget);
-          const tool = mail ? "Resend" : String(form.get("tool"));
-          const destination = mail ? String(form.get("to")).trim() : null;
+          const tool = social
+            ? "Facebook"
+            : mail
+              ? channel
+              : String(form.get("tool"));
+          const destination =
+            mail || social ? String(form.get("to")).trim() : null;
           if (
             !window.confirm(
               "Authorise " +
                 tool +
-                (mail ? " to send to " + destination : " to run this request") +
+                (social
+                  ? " to publish publicly on Page " + destination
+                  : mail
+                    ? " to send to " + destination
+                    : " to run this request") +
                 " for " +
                 d.projects.find((p) => p.id === entry.project)?.name +
                 "? This may use credits and cannot be recalled.",
@@ -937,18 +962,56 @@ export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
         }}
       >
         <p>
-          Only the saved subject and body below will be used. The project worker
-          must be configured separately. Queued approvals expire after 24 hours.
+          {social
+            ? "The entire body will be public. Remove internal instructions and check rights first."
+            : mail && channel !== "Resend"
+              ? "Only the body is sent. Check permission, the recipient and any messaging window before approving."
+              : "Only the saved subject and body below will be used."}{" "}
+          The project worker must be configured separately. Queued approvals
+          expire after 24 hours.
         </p>
         <strong>{entry.title}</strong>
         <div className="max-h-72 overflow-auto whitespace-pre-wrap">
           {entry.body}
         </div>
-        {mail ? (
+        {social ? (
           <label>
-            Recipient
-            <input name="to" type="email" required />
+            Facebook Page ID
+            <input
+              required
+              name="to"
+              pattern="[0-9]{5,30}"
+              inputMode="numeric"
+            />
           </label>
+        ) : mail ? (
+          <>
+            <label>
+              Send via
+              <select value={channel} onChange={(ev) => pick(ev.target.value)}>
+                {options(["Resend", "SMS", "WhatsApp"])}
+              </select>
+            </label>
+            <label>
+              {channel === "Resend"
+                ? "Recipient"
+                : "International number including +"}
+              <input
+                key={channel}
+                name="to"
+                defaultValue={
+                  entry.topic.startsWith(channel + " +")
+                    ? entry.topic.split(" ")[1]
+                    : ""
+                }
+                type={channel === "Resend" ? "email" : "tel"}
+                pattern={
+                  channel === "Resend" ? undefined : "[+][1-9][0-9]{7,14}"
+                }
+                required
+              />
+            </label>
+          </>
         ) : (
           <label>
             Provider
@@ -965,8 +1028,23 @@ export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
             </select>
           </label>
         )}
+        {(social || (mail && channel !== "Resend")) && (
+          <label key={channel}>
+            <input type="checkbox" required />{" "}
+            {social
+              ? "I checked the full public text and Page ID."
+              : "I checked permission to send and the destination."}
+          </label>
+        )}
         <button disabled={busy}>
-          Approve and queue {mail ? "email" : "request"}
+          Approve and queue{" "}
+          {social
+            ? "public post"
+            : mail
+              ? channel === "Resend"
+                ? "email"
+                : channel
+              : "request"}
         </button>
         {feedback}
       </form>

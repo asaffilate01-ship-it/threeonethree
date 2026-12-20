@@ -88,25 +88,28 @@ export function findings(config, result) {
   }));
 }
 export async function monitor(config, base, request = fetch) {
-  const {
-    repository,
-    branch,
-    tokenEnv,
-    keyEnv,
-    loginEnv,
-    passwordEnv,
-    identity,
-  } = config;
+  const result = await inspect(
+    { ...config, token: process.env[config.tokenEnv] },
+    request,
+  );
+  await writeChecks(config, base, findings(config, result), request);
+  return result;
+}
+export async function writeChecks(config, base, tasks, request = fetch) {
+  if (!tasks.length) return;
+  const { keyEnv, loginEnv, passwordEnv, identity } = config;
   const key = process.env[keyEnv],
     email = process.env[loginEnv],
     password = process.env[passwordEnv];
-  if (!identity || !config.project || !key || !email || !password)
+  if (
+    !identity ||
+    !config.project ||
+    !key ||
+    !email ||
+    !password ||
+    tasks.some((t) => t.project !== config.project)
+  )
     throw Error("Configure restricted monitor account");
-  const result = await inspect(
-    { repository, branch, token: process.env[tokenEnv] },
-    request,
-  );
-  const tasks = findings(config, result);
   const post = async (path, body, token) => {
     const response = await request(new URL(path, base), {
       method: "POST",
@@ -122,7 +125,7 @@ export async function monitor(config, base, request = fetch) {
     if (!response.ok) throw Error("Monitor write unavailable");
     return response.json();
   };
-  if (!tasks.length) return result;
+
   const login = await post("/auth/v1/token?grant_type=password", {
     email,
     password,
@@ -134,6 +137,7 @@ export async function monitor(config, base, request = fetch) {
     const desk = await post("/rest/v1/rpc/compass_desk", {}, token);
     if (
       desk.admin ||
+      desk.archived?.includes(config.project) ||
       desk.projects.length !== 1 ||
       desk.projects[0].id !== config.project ||
       desk.projects[0].rights.Work !== 4 ||
@@ -149,5 +153,4 @@ export async function monitor(config, base, request = fetch) {
       signal: AbortSignal.timeout(10000),
     });
   }
-  return result;
 }

@@ -1,0 +1,13 @@
+// Shared CI runner addresses can hit Central rate limits. Retain the
+// generated project's original repositories after Google's Central mirror.
+gradle.projectsLoaded {
+    gradle.rootProject.allprojects { p ->
+        [p.buildscript.repositories, p.repositories].each { repos ->
+            repos.google()
+            repos.maven {
+                name = "CentralMirror"
+                url = "https://maven-central.storage-download.googleapis.com/maven2/"
+            }
+        }
+    }
+}
