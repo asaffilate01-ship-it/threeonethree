@@ -173,7 +173,7 @@ export default function Auth() {
             <button
               type="button"
               onClick={() => {
-                setEmail("admin@groupcontrol.app");
+                setEmail("admin@itechloungelab.com");
                 setPassword("");
                 setIsSignUp(false);
               }}

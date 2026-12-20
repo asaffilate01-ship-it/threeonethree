@@ -10,7 +10,7 @@ describe('development login helper', () => {
   it('pre-fills the active admin email without embedding a password', () => {
     render(<Auth />);
     fireEvent.click(screen.getByRole('button', { name: /fill dev admin login/i }));
-    expect(screen.getByPlaceholderText('Email')).toHaveValue('admin@groupcontrol.app');
+    expect(screen.getByPlaceholderText('Email')).toHaveValue('admin@itechloungelab.com');
     expect(screen.getByPlaceholderText('Password')).toHaveValue('');
   });
 });
