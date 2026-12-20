@@ -1,0 +1,12 @@
+# Controlled portfolio import
+
+Keep all owner files outside the repository. Run `python scripts/prepare-portfolio.py /private/unpacked-handover /private/new-plans` with Python 3. The converter reads Portfolio.csv and PA_review_queue.csv, preserves source IDs, and exports separate review and hold directories. Never promote a hold record by changing its label. Recheck evidence, ownership, target UUID and territory first. Source classifications and approval references are operator attestations. Compass does not authenticate the owner archive or grant the PA access automatically.
+
+## Release sequence
+
+1. Verify a current backup, check the queue and apply the tracked channels migration before the portfolio import migration. Run isolated replay, verify execute privileges and retest with non-admin and MFA accounts. Deploy the client only after verification.
+2. File administrators with MFA open Project Files → Import, choose one reviewed JSON and select the active target. Compare its name, code, territory and full UUID. Inspect each task and prerequisites. Preview checks active identity, exact title conflicts including legacy registers, duplicate source IDs, ordering and existing batches. Review aliases and near duplicates manually. A source maps to one project and vice versa.
+3. Obtain action-specific approval for the exact diff and enter its reference. Confirm to import one atomic project batch. New tasks are unassigned. Replaying the identical plan produces zero additions. Changed plans require reconciliation. Store the resulting batch ID in the owner register.
+4. For rollback load the same plan and target, preview, obtain separate approval, then roll back the untouched batch. Revisions, assignments or attachments prevent automated reversal. Preserve audit history and reconcile changed work manually.
+5. Pilot with a confirmed files-only staff account, Assigned on Work for one project only. Assign the identity task first. Check allowed edits, denied access to other records, review and owner completion, then revoke and confirm loss of access. Progress only to individually approved projects. Database checks enforce imported prerequisites before work progresses. Staff must not receive private owner files or secrets.
+6. Keep provider commissioning separate. Verify sandbox ownership, costs, environment, MFA, sender permissions, redacted evidence, failure and recovery before any approved live test. Source sync, deployment and store release are separate actions.

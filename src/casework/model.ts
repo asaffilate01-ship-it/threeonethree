@@ -140,6 +140,7 @@ type RPC = (
     | "compass_documents"
     | "compass_save"
     | "compass_grant"
+    | "compass_import"
     | "compass_pack",
   args: Record<string, unknown>,
 ) => Promise<{

@@ -1,3 +1,4 @@
+import { ImportPanel } from "./Import";
 import { Documents } from "./Documents";
 import { Overview, Toolkit } from "./Operations";
 import { readPlan } from "./task";
@@ -183,7 +184,9 @@ export function Workspace({
     "Alerts",
     ...(d.projects.some((p) => p.rights.Work > 0) ? ["Release review"] : []),
     ...(d.projects.some((p) => p.rights.Work === 4) ? ["Set up"] : []),
-    ...(d.admin ? ["Registers", "History", "Access", "Site links"] : []),
+    ...(d.admin
+      ? ["Registers", "History", "Access", "Site links", "Import"]
+      : []),
   ];
   const shown = d.projects.filter(
     (p) => !d.archived?.includes(p.id) && match(p.name, p.territory, p.code),
@@ -332,6 +335,9 @@ export function Workspace({
                   : []
               }
             />
+          )}
+          {tab === "Import" && d.admin && (
+            <ImportPanel key={location.key} d={d} refresh={refresh} />
           )}
           {tab === "Access" && d.admin && <Access {...props} />}
           {tab === "Site links" && d.admin && <Sources {...props} />}
