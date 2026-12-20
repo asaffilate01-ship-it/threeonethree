@@ -8,9 +8,15 @@
   "theme_color": "#080f20",
   "icons": [
     {
-      "src": "/group-control-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/compass-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/compass-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ],
@@ -20,6 +26,10 @@
     {
       "name": "My work",
       "url": "/files?view=My%20work"
+    },
+    {
+      "name": "Handbook",
+      "url": "/files?view=Handbook"
     },
     {
       "name": "Inbox",

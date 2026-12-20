@@ -208,7 +208,11 @@ export function Editor({
             <label>
               Case or thread reference
               <input
-                readOnly={!!e.id && e.kind === "Task" && !manager}
+                readOnly={
+                  !!e.id &&
+                  e.kind === "Task" &&
+                  (!manager || initial.topic.startsWith("PA "))
+                }
                 maxLength={120}
                 value={e.topic}
                 onChange={(ev) => change({ topic: ev.target.value })}

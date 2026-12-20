@@ -269,3 +269,19 @@ it("offers only role-appropriate destinations in the bottom menu", () => {
   expect(dialog.getByText("Handbook")).toBeInTheDocument();
   expect(dialog.queryByText("Cases")).toBeNull();
 });
+it("offers a personal shortlist without suggesting archived or unassigned tasks", () => {
+  show({
+    ...desk,
+    archived: ["old"],
+    entries: [
+      t,
+      { ...t, id: "b", title: "Test booking" },
+      { ...t, id: "c", title: "Archive", project: "old" },
+      { ...t, id: "d", title: "Other", assignee: null },
+    ],
+  });
+  fireEvent.click(screen.getByText("View shortlist (2)"));
+  expect(screen.queryByText("Archive")).toBeNull();
+  expect(screen.queryByText("Other")).toBeNull();
+  expect(screen.getByText("Test booking")).toBeInTheDocument();
+});
