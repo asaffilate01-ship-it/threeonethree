@@ -62,14 +62,20 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6 max-w-7xl">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Portfolio Overview</h1>
-        <p className="text-sm text-muted-foreground mt-1">{totalProjects} active projects</p>
-        <div className="flex flex-wrap gap-2 mt-3">{[['/projects','Browse projects'],['/files?view=My+work','My work'],['/files?view=Cases','Cases'],['/files?view=Inbox','Inbox'],['/files?view=Calendar','Calendar'],['/files?view=Alerts','Review alerts'],['/files','Project files'],['/files?view=Release+review','Release review']].map(([path,label])=><Link key={path} to={path} className="inline-flex items-center min-h-11 px-3 rounded-lg bg-card border hover:border-primary gap-2 text-sm">{label}<ArrowRight size={14}/></Link>)}</div>
-      </div>
+      <section className="overview-start">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div><p className="text-xs font-medium text-amber-300 tracking-wide">Project Compass</p>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">Portfolio overview</h1>
+        <p className="text-sm text-slate-300 mt-1">{totalProjects} projects · {blockedTasks.length} blocked tasks</p></div>
+        <Link to="/files" className="inline-flex items-center min-h-11 px-4 rounded-xl bg-amber-300 text-slate-950 font-semibold gap-2 text-sm">Project files <ArrowRight size={16}/></Link></div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-5">{[
+        ["/projects","Projects"],["/files?view=My+work","My work"],["/files?view=Inbox","Inbox"],["/files?view=Handbook","PA handbook"],
+        ["/files?view=Cases","Cases"],["/files?view=Calendar","Calendar"],["/files?view=Alerts","Review alerts"],["/files?view=Release+review","Release review"]
+        ].map(([path,label])=><Link key={path} to={path} className="flex items-center justify-between min-h-12 px-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 focus-visible:ring-2 gap-2 text-sm">{label}<ArrowRight className="shrink-0 text-slate-400" size={15}/></Link>)}</div>
+      </section>
 
       {/* KPI Row */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
+      <div className="grid grid-cols-2 gap-3 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1 md:grid-cols-5 lg:gap-4">
         <KpiCard label="Total Projects" value={totalProjects} subtitle={`${buildProjects} building · ${ideaProjects} ideas`} icon={<FolderKanban size={18} />} />
         <KpiCard label="Live" value={liveProjects} subtitle={`${pausedProjects} paused`} icon={<Rocket size={18} />} />
         <KpiCard label="Monthly Burn" value={`£${Math.round(totalMonthlyBurn).toLocaleString()}`} subtitle={`£${Math.round(totalMonthlyBurn * 12).toLocaleString()} annual`} icon={<PoundSterling size={18} />} />
