@@ -48,5 +48,5 @@ jobs:
           npm ci --prefix native
           npm run prepare:apps --prefix native
           cd native/android
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon --init-script ../ci.init.gradle assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
