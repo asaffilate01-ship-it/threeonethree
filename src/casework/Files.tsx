@@ -1,3 +1,5 @@
+import { Cases } from "./Cases";
+import { Account } from "./Account";
 import { Lifecycle } from "./Lifecycle";
 import { ImportPanel } from "./Import";
 import { Documents } from "./Documents";
@@ -33,7 +35,8 @@ export default function Files() {
           .from("projects")
           .select("id")
           .eq("is_active", false);
-        if (!error) d.archived = data.map((p) => p.id);
+        if (error) throw error;
+        d.archived = data.map((p) => p.id);
         d.jobs = (await rpc("compass_dispatches", {})) as Desk["jobs"];
       }
       return d;
@@ -89,9 +92,34 @@ export function Workspace({
     [owner, person] = useState(""),
     [grid, layout] = useState(true),
     [edit, open] = useState<Entry | null>(null);
-  const tab =
+  const requestedTab =
     params.get("view") ||
     (pid ? "All entries" : d.admin ? "Projects" : "My work");
+  const tabs = [
+    "Projects",
+    "Cases",
+    "Account",
+    ...(d.admin ? ["Exceptions"] : []),
+    "All entries",
+    "My work",
+    "Inbox",
+    "Calendar",
+    "Tools",
+    "Alerts",
+    ...(d.projects.some((p) => p.rights.Work > 0) ? ["Release review"] : []),
+    ...(d.projects.some((p) => p.rights.Work === 4)
+      ? ["Set up", "Lifecycle"]
+      : []),
+    ...(d.admin
+      ? ["Registers", "History", "Access", "Site links", "Import"]
+      : []),
+  ];
+  const tab = tabs.includes(requestedTab)
+    ? requestedTab
+    : d.admin
+      ? "Projects"
+      : "My work";
+  const portfolio = tab === "Projects";
   const day = new Date().toLocaleDateString("sv-SE", {
     timeZone: "Europe/London",
   });
@@ -173,24 +201,14 @@ export function Workspace({
   }
   const canAdd = project && Object.values(project.rights).some((x) => x >= 3);
   const props = { d, user, refresh };
-  const portfolio = tab === "Projects";
-  const tabs = [
-    "Projects",
-    ...(d.admin ? ["Exceptions"] : []),
-    "All entries",
-    "My work",
-    "Inbox",
-    "Calendar",
-    "Tools",
-    "Alerts",
-    ...(d.projects.some((p) => p.rights.Work > 0) ? ["Release review"] : []),
-    ...(d.projects.some((p) => p.rights.Work === 4)
-      ? ["Set up", "Lifecycle"]
-      : []),
-    ...(d.admin
-      ? ["Registers", "History", "Access", "Site links", "Import"]
-      : []),
-  ];
+  const byProject = new Map<string, Entry[]>();
+  for (const entry of d.entries) {
+    if (!byProject.has(entry.project)) byProject.set(entry.project, []);
+    byProject.get(entry.project).push(entry);
+  }
+  const legacyCount = new Map<string, number>();
+  for (const row of d.existing || [])
+    legacyCount.set(row.project, (legacyCount.get(row.project) || 0) + 1);
   const shown = d.projects.filter(
     (p) => !d.archived?.includes(p.id) && match(p.name, p.territory, p.code),
   );
@@ -221,8 +239,9 @@ export function Workspace({
   return (
     <main className="files caseforms">
       <div className="line">
-        <div className="text-xs uppercase tracking-widest text-primary">
-          Project Compass / Files
+        <div className="flex items-center gap-2 font-semibold">
+          <img alt="" width="32" height="32" src="/group-control-icon.svg" />{" "}
+          Project Compass
         </div>
         <div className="flex flex-wrap gap-2">
           {d.admin && (
@@ -268,24 +287,81 @@ export function Workspace({
           </button>
         )}
       </div>
-      <nav className="flex flex-wrap gap-1" aria-label="Project files">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            aria-pressed={tab === t}
-            onClick={() =>
-              go(
-                t,
-                t === "Projects" || ["Access", "Site links"].includes(t)
-                  ? ""
-                  : pid,
-              )
-            }
-          >
-            {t}
-          </button>
-        ))}
+      <nav className="files-nav" aria-label="Project files">
+        {Object.entries({
+          Daily: ["My work", "Inbox", "Alerts", "Calendar", "Cases"],
+          Portfolio: [
+            "Projects",
+            "All entries",
+            "Exceptions",
+            "History",
+            "Registers",
+          ],
+          Manage: ["Lifecycle", "Set up", "Tools", "Release review"],
+          Account: ["Access", "Site links", "Import", "Account"],
+        }).map(([label, group]) => {
+          const links = group.filter((t) => tabs.includes(t));
+          return (
+            links.length > 0 && (
+              <div key={label}>
+                <small>{label === "Account" ? "Settings" : label}</small>
+                {links.map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={tab === t}
+                    onClick={() =>
+                      go(
+                        t,
+                        [
+                          "Projects",
+                          "Access",
+                          "Site links",
+                          "Account",
+                          "Import",
+                        ].includes(t)
+                          ? ""
+                          : pid,
+                      )
+                    }
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            )
+          );
+        })}
       </nav>
+      <label className="view-picker">
+        Workspace view
+        <select
+          value={tab}
+          onChange={(e) =>
+            go(
+              e.target.value,
+              [
+                "Projects",
+                "Access",
+                "Site links",
+                "Account",
+                "Import",
+              ].includes(e.target.value)
+                ? ""
+                : pid,
+            )
+          }
+        >
+          {tabs.map((t) => (
+            <option value={t} key={t}>
+              Go to {t}
+            </option>
+          ))}
+        </select>
+      </label>
+      {tab === "Account" && <Account />}
+      {tab === "Cases" && (!pid || project) && (
+        <Cases key={pid} d={d} pid={pid} day={day} open={open} go={go} />
+      )}
       {pid && (
         <div className="line">
           <button onClick={() => go("Projects", "")}>All projects</button>
@@ -301,7 +377,7 @@ export function Workspace({
         <p role="alert">Project unavailable. Check your access.</p>
       ) : (
         <>
-          {tab === "Exceptions" && !d.admin && (
+          {requestedTab !== tab && !d.admin && (
             <p role="alert">Administrator access required.</p>
           )}
           {tab === "Exceptions" && d.admin && (
@@ -483,13 +559,20 @@ export function Workspace({
               </button>
             )}
           {portfolio && (
+            <div className="line">
+              <h2>Project directory</h2>
+              <small>
+                {shown.length} matching projects ·{" "}
+                {Math.min(shown.length, limit)} shown
+              </small>
+            </div>
+          )}
+          {portfolio && (
             <div className={grid ? "tiles" : "grid gap-2"}>
               {!shown.length && <p>No projects in this view.</p>}
               {shown.slice(0, limit).map((p) => {
-                const historic = (d.existing || []).filter(
-                  (r) => r.project === p.id,
-                );
-                const rows = d.entries.filter((e) => e.project === p.id),
+                const historic = legacyCount.get(p.id) || 0;
+                const rows = byProject.get(p.id) || [],
                   connections = rows.filter((e) => e.kind === "Integration");
                 return (
                   <button
@@ -519,7 +602,7 @@ export function Workspace({
                           " integrations marked done"
                         : "No new integration entries"}{" "}
                       · {rows.filter((e) => urgent(e, day)).length} alerts{" "}
-                      {d.admin && " · " + historic.length + " original records"}
+                      {d.admin && " · " + historic + " original records"}
                     </small>
                   </button>
                 );
@@ -534,8 +617,18 @@ export function Workspace({
                   ? "· Blocked, in review or due by today (UK)"
                   : ""}
               </p>
+              {!results.length && (
+                <article>
+                  <h2>No matching entries</h2>
+                  <p>
+                    {tab === "My work"
+                      ? "Check your filters or ask a manager to assign work."
+                      : "No visible records for these filters."}
+                  </p>
+                </article>
+              )}
               {results.slice(0, limit).map((e) => (
-                <article key={e.id}>
+                <article key={e.id} data-stage={e.status}>
                   <div className="line">
                     <button onClick={() => go("All entries", e.project)}>
                       {label(e.project)}
@@ -656,7 +749,9 @@ export function Workspace({
                     {label(h.project)} · {h.title || name(h.person)} ·{" "}
                     {h.section}
                   </h2>
-                  {h.entity === "launch" || h.entity === "dispatch" ? (
+                  {["launch", "dispatch", "document", "portfolio"].includes(
+                    h.entity,
+                  ) ? (
                     <p>
                       {h.entity} · {h.action}
                     </p>

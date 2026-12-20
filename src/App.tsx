@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { rpc } from "@/casework/model";
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/useAuth";
 import { AuthProvider } from "@/contexts/AuthContext";
 import AppShell from "@/components/layout/AppShell";
@@ -58,10 +58,10 @@ function ProtectedRoutes() {
     );
   }
   
-  if (!session) return <Navigate to="/auth" replace />;
+  if (!session) return <Navigate to="/auth" state={{files:window.location.pathname==="/files"?window.location.search:null}} replace />;
   
   if (boundary.isLoading) return <p role="status">Checking workspace…</p>;
-  if (boundary.isError && (boundary.error as {code?:string}).code !== "PGRST202") {
+  if (boundary.isError || typeof boundary.data !== "boolean") {
     return (
       <main className="p-6 space-y-4">
         <p role="alert">Could not confirm access. Check your connection or sign in again.</p>
@@ -71,7 +71,6 @@ function ProtectedRoutes() {
     );
   }
   if (boundary.data === true) return <Suspense fallback={<p>Opening files…</p>}><Files /></Suspense>;
-  // Legacy installations have no staff RPC until the tracked migration lands.
   // Actual restrictions are enforced by Postgres independently of the route.
   return (
     <Routes>
@@ -108,9 +107,10 @@ function ProtectedRoutes() {
 }
 
 function AuthRoute() {
+  const {state}=useLocation();
   const { session, loading } = useAuth();
   if (loading) return null;
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to={typeof state?.files==="string" && (!state.files||state.files.startsWith("?"))?"/files"+state.files:"/"} replace />;
   return <Auth />;
 }
 

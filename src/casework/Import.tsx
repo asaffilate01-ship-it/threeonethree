@@ -128,7 +128,7 @@ export function ImportPanel({
     <section className="grid gap-4 min-w-0">
       <h2>Import project tasks</h2>
       <p>
-        Review one project at a time. Preview checks for conflicts without
+        Requires the portfolio import migration. Review one project at a time. Preview checks for conflicts without
         writing. New tasks start unassigned. This never grants access or
         connects providers.
       </p>

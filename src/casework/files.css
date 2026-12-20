@@ -151,3 +151,126 @@
     background: white;
   }
 }
+
+.files {
+  padding-top: max(18px, env(safe-area-inset-top));
+  padding-bottom: calc(44px + env(safe-area-inset-bottom));
+  padding-inline: max(
+    clamp(14px, 3vw, 38px),
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+}
+.files .files-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  border-radius: 16px;
+  padding: 10px;
+  gap: 8px;
+}
+.files .files-nav > div {
+  display: flex;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 6px;
+}
+.files .files-nav small {
+  width: 100%;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0 8px 4px;
+}
+.files .files-nav button {
+  border-color: transparent;
+  padding: 8px;
+  font-size: 13px;
+}
+.files .files-nav button[aria-pressed="true"],
+.files [aria-label="Work queues"] button[aria-pressed="true"] {
+  background: hsl(var(--primary) / 0.15);
+  border-color: hsl(var(--primary) / 0.7);
+  font-weight: 650;
+}
+.files .view-picker {
+  display: none;
+}
+.files .tile:hover {
+  border-color: hsl(var(--primary));
+  box-shadow: 0 4px 18px hsl(var(--primary) / 0.08);
+}
+.files article[data-stage] {
+  border-inline-start: 4px solid hsl(var(--border));
+}
+.files article[data-stage="Blocked"] {
+  border-inline-start-color: #e96460;
+}
+.files article[data-stage="Review"] {
+  border-inline-start-color: #e3a536;
+}
+.files article[data-stage="Done"] {
+  border-inline-start-color: #24ac83;
+}
+.files article[data-stage="In progress"] {
+  border-inline-start-color: hsl(var(--primary));
+}
+.files progress {
+  accent-color: hsl(var(--primary));
+}
+.caseforms :is(input, select, button, summary, a, textarea):focus-visible {
+  outline: 3px solid hsl(var(--primary));
+  outline-offset: 3px;
+}
+.caseforms summary {
+  cursor: pointer;
+  padding: 10px 0;
+  min-height: 44px;
+}
+@media (max-width: 1000px) {
+  .files .files-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .files .files-nav {
+    display: none;
+  }
+  .files .view-picker {
+    display: grid;
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 4;
+    background: hsl(var(--background));
+    padding: 6px 0;
+  }
+  .files .view-picker select {
+    border-color: hsl(var(--primary));
+    font-weight: 600;
+  }
+  .files .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .caseforms :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .files [aria-label="Work queues"] {
+    display: flex;
+    overflow: auto;
+    scroll-snap-type: x proximity;
+    padding: 5px;
+  }
+  .files [aria-label="Work queues"] button {
+    flex: 0 0 auto;
+    min-width: 98px;
+    scroll-snap-align: start;
+  }
+}
+@media print {
+  .files .files-nav,
+  .files .view-picker {
+    display: none;
+  }
+}

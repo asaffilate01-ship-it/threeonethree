@@ -6,13 +6,32 @@
   "display": "standalone",
   "background_color": "#080f20",
   "theme_color": "#080f20",
-  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/group-control-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    }
+  ],
+  "id": "/",
+  "scope": "/",
+  "shortcuts": [
+    {
+      "name": "My work",
+      "url": "/files?view=My%20work"
+    },
+    {
+      "name": "Inbox",
+      "url": "/files?view=Inbox"
+    },
+    {
+      "name": "Cases",
+      "url": "/files?view=Cases"
+    },
+    {
+      "name": "Alerts",
+      "url": "/files?view=Alerts"
     }
   ]
 }
