@@ -8,6 +8,7 @@ import {
   checklistNames,
 } from "./lifecycleSteps";
 type Props = {
+  initial?: string;
   d: Desk;
   pid: string;
   day: string;
@@ -15,9 +16,21 @@ type Props = {
   open: (e: Entry) => void;
   user: string;
 };
-export function Lifecycle({ d, pid, day, refresh, open, user }: Props) {
+export function Lifecycle({
+  d,
+  pid,
+  day,
+  refresh,
+  open,
+  user,
+  initial,
+}: Props) {
   const [target, choose] = useState(pid),
-    [pack, pick] = useState(Object.keys(packs)[0]),
+    [pack, pick] = useState(
+      initial && Object.prototype.hasOwnProperty.call(packs, initial)
+        ? initial
+        : Object.keys(packs)[0],
+    ),
     [ref, change] = useState(""),
     [date, start] = useState(day),
     [person, assign] = useState(""),

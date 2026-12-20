@@ -4,7 +4,7 @@ const tasks = (p: string, r = "site-1", date = "2026-12-20") =>
   tasksFor(p, r, date, "project", null);
 it("plans day zero through day 1000 with stable, distinct tasks for repeatable cases", () => {
   const all = Object.keys(packs).flatMap((p) => tasks(p));
-  expect(all.length).toBe(76);
+  expect(all.length).toBe(102);
   expect(new Set(all.map((e) => e.topic)).size).toBe(all.length);
   expect(
     all.every(

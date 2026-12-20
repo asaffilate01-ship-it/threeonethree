@@ -1,3 +1,4 @@
+import { Handbook } from "./Handbook";
 import { Cases } from "./Cases";
 import { Account } from "./Account";
 import { Lifecycle } from "./Lifecycle";
@@ -15,7 +16,14 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { LayoutGrid, List, Plus, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/useAuth";
 import { Desk, Entry, blank, rpc, stages, urgent } from "./model";
-import { Access, Editor, Pack, Dispatch, AdminLaunch } from "./Forms";
+import {
+  Authenticator,
+  Access,
+  Editor,
+  Pack,
+  Dispatch,
+  AdminLaunch,
+} from "./Forms";
 import "./files.css";
 const options = (values: string[]) =>
   values.map((v) => <option key={v}>{v}</option>);
@@ -102,6 +110,7 @@ export function Workspace({
     ...(d.admin ? ["Exceptions"] : []),
     "All entries",
     "My work",
+    "Handbook",
     "Inbox",
     "Calendar",
     "Tools",
@@ -289,7 +298,14 @@ export function Workspace({
       </div>
       <nav className="files-nav" aria-label="Project files">
         {Object.entries({
-          Daily: ["My work", "Inbox", "Alerts", "Calendar", "Cases"],
+          Daily: [
+            "My work",
+            "Handbook",
+            "Inbox",
+            "Alerts",
+            "Calendar",
+            "Cases",
+          ],
           Portfolio: [
             "Projects",
             "All entries",
@@ -358,7 +374,16 @@ export function Workspace({
           ))}
         </select>
       </label>
-      {tab === "Account" && <Account />}
+      {tab === "Account" && (
+        <>
+          <Account />
+          {d.mfa ? (
+            <p>MFA verified for this session</p>
+          ) : (
+            <Authenticator refresh={refresh} />
+          )}
+        </>
+      )}
       {tab === "Cases" && (!pid || project) && (
         <Cases key={pid} d={d} pid={pid} day={day} open={open} go={go} />
       )}
@@ -403,8 +428,29 @@ export function Workspace({
           {tab === "Release review" && tabs.includes(tab) && (
             <Review key={pid} d={d} pid={pid} user={user} open={open} />
           )}
+          {tab === "Handbook" && (
+            <Handbook
+              key={pid}
+              d={d}
+              user={user}
+              pid={pid}
+              open={open}
+              day={day}
+              go={go}
+              launch={(pack, project) =>
+                set({ view: "Lifecycle", project, pack })
+              }
+            />
+          )}
           {tab === "Lifecycle" && tabs.includes(tab) && (
-            <Lifecycle key={pid} {...props} pid={pid} day={day} open={open} />
+            <Lifecycle
+              initial={params.get("pack")}
+              key={location.key}
+              {...props}
+              pid={pid}
+              day={day}
+              open={open}
+            />
           )}
           {tab === "Set up" && tabs.includes(tab) && (
             <Pack

@@ -1,3 +1,4 @@
+import { templates } from "./handbookSteps";
 import { Pilot } from "./Pilot";
 import { marks, markKey } from "./marks";
 import { categories, sectionsByTopic, weights } from "./catalogue";
@@ -225,6 +226,34 @@ export function Editor({
                 onChange={(ev) => change({ body: ev.target.value })}
               />
             </label>
+            {e.kind === "Task" && !locked && (
+              <details>
+                <summary>Add a handbook template to these notes</summary>
+                <p>
+                  Review the draft before saving. Use redacted references only.
+                  Report incidents directly to the incident owner.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(templates).map(([name, fields]) => {
+                    const body = [
+                      e.body,
+                      name,
+                      ...fields.map((x) => x + " — "),
+                    ].join("\n\n");
+                    return (
+                      <button
+                        type="button"
+                        key={name}
+                        disabled={body.length > 19800}
+                        onClick={() => change({ body })}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
             <label>
               Evidence, asset URL or provider reference
               <input
@@ -669,8 +698,85 @@ export function Pack({
     </form>
   );
 }
-export function Access({ d, refresh }: Props) {
+export function Authenticator({ refresh }: Pick<Props, "refresh">) {
   const [enrol, setup] = useState<{ id: string; qr: string } | null>(null);
+  const { run, busy, feedback } = useSave(refresh);
+  return (
+    <section className="grid gap-3">
+      <h2>Multi-factor authentication</h2>
+      <details>
+        <summary>Set up an authenticator</summary>
+        <p>
+          Use this only if you have no verified authenticator. Keep the QR code
+          private.
+        </p>
+        <button
+          disabled={busy || !!enrol}
+          onClick={() =>
+            run(async () => {
+              const factors = await supabase.auth.mfa.listFactors();
+              if (factors.error) throw factors.error;
+              if (factors.data.totp.length)
+                throw Error("Use your existing authenticator.");
+              const response = await supabase.auth.mfa.enroll({
+                factorType: "totp",
+                friendlyName: "Compass " + Date.now(),
+              });
+              if (response.error) throw response.error;
+              setup({ id: response.data.id, qr: response.data.totp.qr_code });
+              return "Scan this QR code and enter the code below.";
+            })
+          }
+        >
+          Show enrolment code
+        </button>
+        {enrol && (
+          <img
+            alt="Scan with your authenticator"
+            className="bg-white p-2 max-w-full"
+            width={200}
+            src={enrol.qr}
+          />
+        )}
+      </details>
+      <form
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          const code = String(new FormData(ev.currentTarget).get("code"));
+          run(async () => {
+            const factors = await supabase.auth.mfa.listFactors();
+            const factorId = enrol?.id || factors.data?.totp[0]?.id;
+            if (!factorId)
+              throw new Error(
+                "Enrol a verified authenticator before verification.",
+              );
+            const { error } = await supabase.auth.mfa.challengeAndVerify({
+              factorId,
+              code,
+            });
+            if (error) throw error;
+            setup(null);
+            return "Verified";
+          });
+        }}
+      >
+        <label>
+          Authenticator code
+          <input
+            name="code"
+            autoComplete="one-time-code"
+            required
+            pattern="[0-9]{6}"
+            inputMode="numeric"
+          />
+        </label>
+        <button disabled={busy}>Verify MFA</button>
+      </form>
+      {feedback}
+    </section>
+  );
+}
+export function Access({ d, refresh }: Props) {
   const { run, busy, feedback } = useSave(refresh);
   return (
     <div className="grid gap-4">
@@ -727,77 +833,8 @@ export function Access({ d, refresh }: Props) {
         Read shows the whole section. Edit allows creating and updating. Manage
         adds delegation and closure. Existing roles elsewhere still apply.
       </p>
-      {!d.mfa && (
-        <details>
-          <summary>Set up an authenticator</summary>
-          <p>
-            Use this only if you have no verified authenticator. Keep the QR
-            code private.
-          </p>
-          <button
-            disabled={busy || !!enrol}
-            onClick={() =>
-              run(async () => {
-                const factors = await supabase.auth.mfa.listFactors();
-                if (factors.error) throw factors.error;
-                if (factors.data.totp.length)
-                  throw Error("Use your existing authenticator.");
-                const response = await supabase.auth.mfa.enroll({
-                  factorType: "totp",
-                  friendlyName: "Compass " + Date.now(),
-                });
-                if (response.error) throw response.error;
-                setup({ id: response.data.id, qr: response.data.totp.qr_code });
-                return "Scan this QR code and enter the code below.";
-              })
-            }
-          >
-            Show enrolment code
-          </button>
-          {enrol && (
-            <img
-              alt="Scan with your authenticator"
-              className="bg-white p-2 max-w-full"
-              width={200}
-              src={enrol.qr}
-            />
-          )}
-        </details>
-      )}
       {!d.mfa ? (
-        <form
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            const code = String(new FormData(ev.currentTarget).get("code"));
-            run(async () => {
-              const factors = await supabase.auth.mfa.listFactors();
-              const factorId = enrol?.id || factors.data?.totp[0]?.id;
-              if (!factorId)
-                throw new Error(
-                  "Enrol a verified authenticator before granting access.",
-                );
-              const { error } = await supabase.auth.mfa.challengeAndVerify({
-                factorId,
-                code,
-              });
-              if (error) throw error;
-              setup(null);
-              return "Verified";
-            });
-          }}
-        >
-          <label>
-            Authenticator code
-            <input
-              name="code"
-              autoComplete="one-time-code"
-              required
-              pattern="[0-9]{6}"
-              inputMode="numeric"
-            />
-          </label>
-          <button disabled={busy}>Verify MFA</button>
-        </form>
+        <Authenticator refresh={refresh} />
       ) : (
         <form
           className="grid gap-3"
