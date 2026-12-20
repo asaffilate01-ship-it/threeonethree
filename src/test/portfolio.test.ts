@@ -1,3 +1,4 @@
+import { marks, markKey } from "@/casework/marks";
 import { expect, it } from "vitest";
 import { briefs, blank, type Desk, type Entry } from "@/casework/model";
 import { score, categories, weights } from "@/casework/catalogue";
@@ -18,7 +19,7 @@ const task: Entry = {
   status: "Done",
 };
 it("maps every selection to a weighted category within database limits", () => {
-  expect(Object.keys(briefs).length).toBe(264);
+  expect(Object.keys(briefs).length).toBe(268);
   expect(Object.values(weights).reduce((x, y) => x + y)).toBe(100);
   for (const k of Object.keys(briefs)) {
     expect(k.length).toBeLessThanOrEqual(120);
@@ -104,4 +105,18 @@ it("round trips task plans and clamps month ends", () => {
   expect(readPlan("Old entry").text).toBe("Old entry");
   expect(nextDay("2028-01-31", "Monthly")).toBe("2028-02-29");
   expect(nextDay("2026-12-29", "Weekly")).toBe("2027-01-05");
+});
+
+it("keeps four territories and distinct sub-brands separate under the parent", () => {
+  const keys = Object.keys(marks);
+  const topics = keys.flatMap((k) =>
+    ["", "Tavo Chicken", "Skorch"].map((b) => markKey(k, b)),
+  );
+  expect(new Set(topics).size).toBe(12);
+  expect(markKey(keys[0], "  TAVO   Chicken ")).toBe(topics[1]);
+  expect(markKey("Approve slogan", "Skorch")).toBe("Approve slogan");
+  expect(
+    score(topics.map((topic) => ({ ...task, topic, reference: "" }))).hard
+      .length,
+  ).toBe(12);
 });
