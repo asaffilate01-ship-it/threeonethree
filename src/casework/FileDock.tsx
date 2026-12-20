@@ -1,3 +1,4 @@
+import { groups } from "./fileNavigation";
 import { useState } from "react";
 import { BookOpen, FolderKanban, ListChecks, Bell, Menu } from "lucide-react";
 import {
@@ -14,12 +15,6 @@ const links = [
   { label: "Alerts", view: "Alerts", icon: Bell },
   { label: "Guide", view: "Handbook", icon: BookOpen },
 ];
-export const groups = {
-  Daily: ["My work", "Handbook", "Inbox", "Alerts", "Calendar", "Cases"],
-  Portfolio: ["Projects", "All entries", "Exceptions", "History", "Registers"],
-  Manage: ["Lifecycle", "Set up", "Tools", "Release review"],
-  Settings: ["Access", "Site links", "Import", "Account"],
-};
 export function FileDock({
   tab,
   tabs,

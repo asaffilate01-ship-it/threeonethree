@@ -1,4 +1,5 @@
-import { FileDock, groups } from "./FileDock";
+import { FileDock } from "./FileDock";
+import { groups } from "./fileNavigation";
 import { CompassBrand } from "@/components/CompassBrand";
 import { Handbook } from "./Handbook";
 import { Cases } from "./Cases";
