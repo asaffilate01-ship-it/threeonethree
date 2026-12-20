@@ -1,43 +1,6 @@
 import { useState } from "react";
-import { z } from "zod";
 import { Desk, rpc } from "./model";
-const schema = z
-  .object({
-    format: z.literal("compass-1"),
-    source: z.string().regex(/^[A-Z0-9]{2,32}$/),
-    product: z.string().min(1),
-    territory: z.string(),
-    identity: z.literal("Source identity verified"),
-    tasks: z
-      .array(
-        z
-          .object({
-            id: z.string(),
-            title: z.string().min(1).max(200),
-            brief: z.string().min(1).max(18000),
-            priority: z.enum(["P0", "P1", "P2"]),
-            requires: z.array(z.string()),
-          })
-          .strict(),
-      )
-      .min(1)
-      .max(100),
-  })
-  .strict()
-  .refine((p) => {
-    const seen = new Set<string>();
-    for (const t of p.tasks) {
-      if (
-        !t.id.startsWith(p.source + "-") ||
-        seen.has(t.id) ||
-        t.requires.some((x) => !seen.has(x)) ||
-        new Set(t.requires).size !== t.requires.length
-      )
-        return false;
-      seen.add(t.id);
-    }
-    return true;
-  });
+import { stage, candidates, type ReviewRow, type Plan } from "./portfolio";
 type Result = {
   batch: string | null;
   existing: number;
@@ -51,7 +14,13 @@ export function ImportPanel({
   d: Desk;
   refresh: () => Promise<unknown>;
 }) {
-  const [plan, set] = useState<z.infer<typeof schema>>(),
+  const [plan, set] = useState<Plan>(),
+    [rows, queue] = useState<ReviewRow[]>([]),
+    [term, search] = useState(""),
+    [query, filter] = useState(""),
+    [verified, verify] = useState(false),
+    [stamp, stampPreview] = useState(""),
+    [showHeld, hold] = useState(false),
     [id, choose] = useState(""),
     [ref, record] = useState(""),
     [result, preview] = useState<Result>(),
@@ -59,18 +28,59 @@ export function ImportPanel({
     [note, say] = useState("");
   const options = d.projects.filter((x) => !d.archived?.includes(x.id));
   const p = options.find((x) => x.id === id);
+  const fingerprint = JSON.stringify([
+    plan?.source,
+    p?.id,
+    p?.code,
+    p?.name,
+    p?.territory,
+  ]);
+  const matches = plan ? candidates(plan, options) : [];
+  const targets = options
+    .filter((x) =>
+      [x.code, x.name, x.territory, x.id]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        Number(matches.includes(b)) - Number(matches.includes(a)) ||
+        a.name.localeCompare(b.name),
+    );
+  const review = rows.filter((r) => !r.reason);
+  const held = rows.filter((r) => r.reason);
+  const count = (list: ReviewRow[]) =>
+    list.reduce((n, r) => n + (r.plan?.tasks.length ?? 0), 0);
+  const visible = (showHeld ? held : review).filter((r) =>
+    [r.file, r.plan?.source, r.plan?.product]
+      .join(" ")
+      .toLowerCase()
+      .includes(term.trim().toLowerCase()),
+  );
+  function select(next?: Plan) {
+    reset();
+    set(next);
+    choose("");
+    filter("");
+  }
   if (!d.admin || !d.mfa)
     return <p>Verify administrator MFA in Access to review imports.</p>;
   function reset() {
     preview(undefined);
+    verify(false);
+    stampPreview("");
     record("");
     say("");
   }
   async function run(operation: string) {
-    if (!plan || !p || busy) return;
+    if (!plan || plan.identity !== "Source identity verified" || !p || busy)
+      return;
     if (
       operation !== "preview" &&
       (!result ||
+        stamp !== fingerprint ||
+        !verified ||
         ref.trim().length < 5 ||
         !confirm(
           (operation === "apply" ? "Create" : "Remove untouched") +
@@ -96,8 +106,12 @@ export function ImportPanel({
         operation,
         approval_ref: ref.trim(),
       })) as Result;
-      if (operation === "preview") preview(data);
-      else {
+      if (operation === "preview") {
+        preview(data);
+        stampPreview(fingerprint);
+        verify(false);
+        record("");
+      } else {
         reset();
         say(
           (operation === "rollback"
@@ -128,34 +142,119 @@ export function ImportPanel({
     <section className="grid gap-4 min-w-0">
       <h2>Import project tasks</h2>
       <p>
-        Requires the portfolio import migration. Review one project at a time. Preview checks for conflicts without
-        writing. New tasks start unassigned. This never grants access or
-        connects providers.
+        Select one or more private JSON plans. Files stay in this tab until you
+        preview one plan on the server. Preview checks for conflicts without
+        creating tasks. Each approved import starts unassigned.
       </p>
-      <label>
-        Choose a private project plan (.json)
-        <input
-          disabled={busy}
-          type="file"
-          accept=".json"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            reset();
-            set(undefined);
-            choose("");
-            if (!file) return;
-            wait(true);
-            try {
-              if (file.size > 1000000) throw Error();
-              set(schema.parse(JSON.parse(await file.text())));
-            } catch {
-              say("Plan held. Check identity, dependencies and format.");
-            } finally {
-              wait(false);
-            }
-          }}
-        />
-      </label>
+      <fieldset className="grid min-w-0 gap-3" disabled={busy}>
+        <label>
+          Choose private project plans (.json)
+          <input
+            type="file"
+            multiple
+            accept=".json"
+            onChange={async (e) => {
+              const files = Array.from(e.currentTarget.files ?? []);
+              e.currentTarget.value = "";
+              if (!files.length) return;
+              select();
+              queue([]);
+              search("");
+              hold(false);
+              wait(true);
+              try {
+                const list = await stage(files);
+                queue(list);
+                if (list.every((r) => r.reason)) hold(true);
+                if (list.length === 1 && !list[0].reason) set(list[0].plan);
+              } catch {
+                say("Select up to 500 plans and 25 MB at once.");
+              } finally {
+                wait(false);
+              }
+            }}
+          />
+        </label>
+        {!!rows.length && (
+          <>
+            <div className="pair">
+              <button
+                aria-pressed={!showHeld}
+                onClick={() => {
+                  hold(false);
+                  select();
+                  search("");
+                }}
+              >
+                Review · {review.length} plans · {count(review)} tasks
+              </button>
+              <button
+                aria-pressed={showHeld}
+                onClick={() => {
+                  hold(true);
+                  select();
+                  search("");
+                }}
+              >
+                Held · {held.length} files · {count(held)} known tasks
+              </button>
+            </div>
+            <label>
+              Find a plan
+              <input
+                type="search"
+                value={term}
+                placeholder="Product or source code"
+                onChange={(e) => {
+                  search(e.target.value);
+                  select();
+                }}
+              />
+            </label>
+            {showHeld ? (
+              <div className="max-h-56 overflow-auto">
+                {visible.map((r, i) => (
+                  <p key={i}>
+                    {r.file} · {r.reason}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <label>
+                Source plan
+                <select
+                  value={plan?.source ?? ""}
+                  onChange={(e) =>
+                    select(
+                      review.find((r) => r.plan?.source === e.target.value)
+                        ?.plan,
+                    )
+                  }
+                >
+                  <option value="">Choose one of {visible.length} plans</option>
+                  {visible.map(
+                    ({ plan: t }) =>
+                      t && (
+                        <option key={t.source} value={t.source}>
+                          {t.product} · {t.source} · {t.tasks.length} tasks
+                        </option>
+                      ),
+                  )}
+                </select>
+              </label>
+            )}
+            {!visible.length && <p>No matching files in this group.</p>}
+            <button
+              onClick={() => {
+                select();
+                queue([]);
+              }}
+            >
+              Clear private files
+            </button>
+          </>
+        )}
+      </fieldset>
       {plan && (
         <>
           <article>
@@ -164,6 +263,18 @@ export function ImportPanel({
             </h2>
             <p>
               {plan.territory} · {plan.tasks.length} proposed tasks
+            </p>
+            <p>
+              {["P0", "P1", "P2"]
+                .map(
+                  (priority) =>
+                    priority +
+                    " · " +
+                    plan.tasks.filter((t) => t.priority === priority).length,
+                )
+                .join(" / ")}{" "}
+              · {plan.tasks.reduce((n, t) => n + t.requires.length, 0)}{" "}
+              dependencies
             </p>
             {plan.tasks.map((t) => (
               <details key={t.id}>
@@ -175,6 +286,24 @@ export function ImportPanel({
               </details>
             ))}
           </article>
+          <p>
+            {matches.length} possible matches by name or code. Confirm ownership
+            separately. No target is selected automatically.
+          </p>
+          <label>
+            Filter active projects
+            <input
+              type="search"
+              disabled={busy}
+              placeholder="Name, code, territory or UUID"
+              value={query}
+              onChange={(e) => {
+                reset();
+                choose("");
+                filter(e.target.value);
+              }}
+            />
+          </label>
           <label>
             Existing active project
             <select
@@ -186,8 +315,9 @@ export function ImportPanel({
               }}
             >
               <option value="">Select after checking ownership</option>
-              {options.map((x) => (
+              {targets.map((x) => (
                 <option value={x.id} key={x.id}>
+                  {matches.includes(x) ? "Possible · " : ""}
                   {x.name} · {x.territory} · {x.code}
                 </option>
               ))}
@@ -202,7 +332,7 @@ export function ImportPanel({
               <button disabled={busy} onClick={() => run("preview")}>
                 Preview changes
               </button>
-              {result && (
+              {result && stamp === fingerprint && (
                 <article>
                   <h2>
                     {result.new_count} new · {result.existing} existing ·{" "}
@@ -215,6 +345,16 @@ export function ImportPanel({
                       : "Confirm the exact project and task list with the owner before importing."}
                   </p>
                   <label>
+                    <input
+                      type="checkbox"
+                      disabled={busy}
+                      checked={verified}
+                      onChange={(e) => verify(e.target.checked)}
+                    />{" "}
+                    I checked the owner, project UUID, territory and task list
+                    for this action.
+                  </label>
+                  <label>
                     Owner approval reference for this action
                     <input
                       disabled={busy}
@@ -224,7 +364,7 @@ export function ImportPanel({
                     />
                   </label>
                   <button
-                    disabled={busy || ref.trim().length < 5}
+                    disabled={busy || !verified || ref.trim().length < 5}
                     onClick={() => run(result.batch ? "rollback" : "apply")}
                   >
                     {result.batch

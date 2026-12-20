@@ -366,6 +366,65 @@ set test.uid='00000000-0000-4000-8000-000000000002';`);
     false,
   );
   console.log("Launch identity, target scope and single use passed");
+  // Dedicated files-only pilot. Exercise the public API under each identity.
+  const asUser = (uid) => db.exec("set test.uid='" + uid + "'");
+  await asUser(admin);
+  const pilot = "00000000-0000-4000-8000-000000000002";
+  await db.query("select compass_grant($1,null,'Work','remove')", [pilot]);
+  await db.query("select compass_grant($1,$2,'Work','assigned')", [
+    pilot,
+    target.id,
+  ]);
+  const savePilot = (item) =>
+    db.query("select compass_save($1::jsonb) id", [JSON.stringify(item)]);
+  const pilotId = (
+    await savePilot({
+      project: target.id,
+      kind: "Task",
+      title: "Verify canonical build",
+      topic: "PA PILOT-01",
+      assignee: pilot,
+      status: "To do",
+      body: "Test only",
+      reference: "",
+    })
+  ).rows[0].id;
+  await asUser(pilot);
+  const pilotDesk = async () =>
+    (await db.query("select compass_desk() d")).rows[0].d;
+  const restricted = await pilotDesk();
+  assert.deepEqual(
+    restricted.projects.map((x) => x.id),
+    [target.id],
+  );
+  assert.deepEqual(
+    restricted.entries.map((x) => x.id),
+    [pilotId],
+  );
+  const pilotTask = restricted.entries[0];
+  await assert.rejects(savePilot({ ...pilotTask, status: "Done" }));
+  await assert.rejects(savePilot({ ...pilotTask, assignee: admin }));
+  await assert.rejects(importPlan("preview"), /MFA/);
+  await savePilot({ ...pilotTask, status: "Review", body: "Evidence checked" });
+  await asUser(admin);
+  const reviewed = (await pilotDesk()).entries.find((x) => x.id === pilotId);
+  assert.equal(reviewed.status, "Review");
+  await savePilot({ ...reviewed, status: "Done" });
+  await db.query("select compass_grant($1,$2,'Work','remove')", [
+    pilot,
+    target.id,
+  ]);
+  await asUser(pilot);
+  const revoked = await pilotDesk();
+  assert.equal(revoked.projects.length + revoked.entries.length, 0);
+  await assert.rejects(savePilot(pilotTask), /Read only/);
+  assert.equal(
+    (await db.query("select compass_staff_only() ok")).rows[0].ok,
+    true,
+  );
+  console.log(
+    "Assigned-only pilot, review, owner closure and revocation passed",
+  );
   await db.close();
 } catch (e) {
   console.log(e.message, e.detail);
