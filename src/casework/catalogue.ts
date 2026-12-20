@@ -1,3 +1,4 @@
+import { marks, markBrief, reviewKey } from "./marks";
 import type { Entry } from "./model";
 
 export const weights = {
@@ -199,16 +200,23 @@ for (const [area, label, instruction, topics] of modules) {
       ". If blocked, record the reason and next owner. Do not include passwords or private records.";
   }
 }
+for (const [k, office] of Object.entries(marks)) {
+  categories[k] = "Compliance";
+  sectionsByTopic[k] = "Trademarks";
+  library[k] = office + "\n" + markBrief;
+}
 export function score(rows: Entry[]) {
   const work = rows.filter(
     (e) =>
       e.section === "Work" &&
       e.kind === "Task" &&
-      Object.hasOwnProperty.call(categories, e.topic),
+      Object.hasOwnProperty.call(categories, reviewKey(e.topic)),
   );
   const evidence = (e: Entry) => e.status === "Done" && !!e.reference?.trim();
   const breakdown = (Object.keys(weights) as Area[]).flatMap((area) => {
-    const relevant = work.filter((e) => categories[e.topic] === area);
+    const relevant = work.filter(
+      (e) => categories[reviewKey(e.topic)] === area,
+    );
     if (!relevant.length) return [];
     return [
       {
@@ -224,7 +232,7 @@ export function score(rows: Entry[]) {
     (e) =>
       e.status === "Blocked" ||
       (work.includes(e) &&
-        (["Security", "Compliance"].includes(categories[e.topic]) ||
+        (["Security", "Compliance"].includes(categories[reviewKey(e.topic)]) ||
           sectionsByTopic[e.topic] === "Commercial" ||
           e.topic === "Verify payment provider") &&
         !evidence(e)),

@@ -1,3 +1,4 @@
+import { marks, markKey } from "./marks";
 import { categories, sectionsByTopic, weights } from "./catalogue";
 import { readPlan, writePlan, empty } from "./task";
 import { useState } from "react";
@@ -415,8 +416,15 @@ export function Pack({
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
   );
+  const [brand, identify] = useState("");
+  const trademark = keys.some((k) =>
+    Object.prototype.hasOwnProperty.call(marks, k),
+  );
+  const scoped = trademark && !!brand.trim();
   const count = chosen.length * keys.length;
-  const invalid = chosen.some((id) => !eligible.some((p) => p.id === id));
+  const invalid =
+    (scoped && (chosen.length !== 1 || brand.normalize("NFC").length > 80)) ||
+    chosen.some((id) => !eligible.some((p) => p.id === id));
   const visible = eligible
     .filter((p) =>
       (p.name + " " + p.code + " " + p.territory)
@@ -451,9 +459,15 @@ export function Pack({
               user,
             ),
             kind: "Task",
-            topic: key,
-            title: key,
-            body: briefs[key],
+            topic: markKey(key, brand),
+            title:
+              scoped && Object.prototype.hasOwnProperty.call(marks, key)
+                ? key + " · " + brand.trim()
+                : key,
+            body:
+              (scoped && Object.prototype.hasOwnProperty.call(marks, key)
+                ? "Mark · " + brand.trim() + "\n"
+                : "") + briefs[key],
             assignee: fd.get("person") || null,
             due: fd.get("date") || null,
           })),
@@ -609,6 +623,28 @@ export function Pack({
           ),
         )}
       </div>
+      {trademark && (
+        <fieldset>
+          <legend>Trademark scope</legend>
+          <label>
+            Sub-brand or specific mark (optional)
+            <input
+              maxLength={80}
+              placeholder="e.g. Tavo Chicken or Tavo Chicken logo v2"
+              value={brand}
+              onChange={(e) => identify(e.target.value)}
+            />
+          </label>
+          <p>
+            Leave blank for each parent brand. For a sub-brand, select one
+            parent project and repeat for each distinct name, logo or slogan.
+            This label only applies to trademark checks.
+          </p>
+          {scoped && chosen.length !== 1 && (
+            <p role="alert">Choose exactly one parent project.</p>
+          )}
+        </fieldset>
+      )}
       <div className="pair">
         <label>
           Assign to

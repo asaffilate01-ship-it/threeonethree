@@ -63,7 +63,7 @@ it("filters across the project grid and opens a single file", () => {
   expect(screen.getByText("New entry")).toBeInTheDocument();
 });
 it("flags due work and blockers but leaves closed entries out", () => {
-  expect(Object.keys(briefs)).toHaveLength(264);
+  expect(Object.keys(briefs)).toHaveLength(268);
   expect(urgent({ ...t, due: "2026-12-19" }, "2026-12-19")).toBe(true);
   expect(urgent({ ...t, status: "Blocked" }, "2026-12-19")).toBe(true);
   expect(
