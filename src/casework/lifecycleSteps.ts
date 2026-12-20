@@ -377,6 +377,32 @@ export const packs: Record<string, Step[]> = {
       "Usage versus goal | Renewal choices | Account closure, permitted export and offboarding route",
     ],
   ],
+  "Case intake": [
+    [
+      "scope",
+      0,
+      "Agree the onboarding brief",
+      "Project and case type | Country, language and time zone | Required products or services | Expected outcome, owner and target date",
+    ],
+    [
+      "access",
+      0,
+      "Confirm contact and access needs",
+      "Approved contact route and permissions | Account owner and minimum access | Accessibility needs | Applicable verification status and secure reference only",
+    ],
+    [
+      "review",
+      1,
+      "Record project-specific requirements",
+      "Service, location or sector checks | Evidence reference and reviewer | Record reasons for exclusions | Escalate unresolved dependencies before activation",
+    ],
+    [
+      "handover",
+      30,
+      "Review onboarding and handover",
+      "Confirm training outcomes and outstanding issues | Owner decision and support route | Next review, renewal or exit date",
+    ],
+  ],
   MotoResQ: [
     [
       "fleet",
@@ -456,6 +482,22 @@ export const packs: Record<string, Step[]> = {
     ],
   ],
 };
+export const routes = new Map([
+  [
+    "Supplier setup and training",
+    ["Case intake", "Supplier onboarding", "Business training"],
+  ],
+  ["Business client onboarding", ["Case intake", "Business training"]],
+  ["Customer onboarding", ["Case intake", "Customer training"]],
+]);
+export const industries = new Map([
+  ["MotoResQ", "Roadside recovery"],
+  ["Haccora", "Food safety"],
+  ["Dishbee", "Restaurant orders"],
+]);
+export function checklistNames(name: string) {
+  return routes.get(name) ?? [name];
+}
 export function tasksFor(
   pack: string,
   ref: string,
@@ -463,6 +505,10 @@ export function tasksFor(
   project: string,
   assignee: string | null,
 ): Entry[] {
+  if (routes.has(pack))
+    return checklistNames(pack)
+      .flatMap((name) => tasksFor(name, ref, date, project, assignee))
+      .sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
   const code = ref.trim().toUpperCase();
   if (
     !/^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(code) ||

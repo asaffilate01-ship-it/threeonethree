@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Desk, Entry, rpc, blank } from "./model";
-import { packs, tasksFor } from "./lifecycleSteps";
+import {
+  packs,
+  tasksFor,
+  routes,
+  industries,
+  checklistNames,
+} from "./lifecycleSteps";
 type Props = {
   d: Desk;
   pid: string;
@@ -30,12 +36,18 @@ export function Lifecycle({ d, pid, day, refresh, open, user }: Props) {
       e.project === target && e.kind === "Task" && e.topic.startsWith("LC/"),
   );
   const index = new Map(existing.map((e) => [e.topic, e]));
+  const steps = checklistNames(pack)
+    .flatMap((k) => packs[k])
+    .sort((a, b) => a[1] - b[1]);
   const preview = tasksFor(pack, ref, date, target, person || null);
   const fresh = preview.filter(
     (e) => !index.has(e.topic) && !omit.includes(e.topic),
   );
   const noteTopic =
-    "Brief/" + pack.split(" ")[0] + "/" + ref.trim().toUpperCase();
+    "Brief/" +
+    (routes.has(pack) ? pack.replaceAll(" ", "-") : pack.split(" ")[0]) +
+    "/" +
+    ref.trim().toUpperCase();
   const saved = d.entries.find(
     (e) => e.project === target && e.kind === "Note" && e.topic === noteTopic,
   );
@@ -84,10 +96,10 @@ export function Lifecycle({ d, pid, day, refresh, open, user }: Props) {
     <section className="grid gap-4 min-w-0">
       <h2>Project lifecycle</h2>
       <p>
-        Start with the project brief. Use one reference per supplier, site,
-        customer, opportunity, brand or campaign. Combine onboarding, industry
-        and training checklists under the same reference. Staff receive assigned
-        tasks in My work.
+        Every project uses the same onboarding process. Give each supplier,
+        business or customer a separate case reference. Choose a route with
+        training included, then add any industry checks using the same
+        reference. Assigned tasks appear in My work.
       </p>
       <fieldset
         disabled={busy}
@@ -124,9 +136,25 @@ export function Lifecycle({ d, pid, day, refresh, open, user }: Props) {
                 reset();
               }}
             >
-              {Object.keys(packs).map((k) => (
-                <option key={k}>{k}</option>
-              ))}
+              <optgroup label="Onboarding for every project">
+                {Array.from(routes.keys(), (k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Individual checklists">
+                {Object.keys(packs)
+                  .filter((k) => !industries.has(k))
+                  .map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+              </optgroup>
+              <optgroup label="Optional industry checks">
+                {Array.from(industries, ([k, label]) => (
+                  <option value={k} key={k}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </label>
           <label>
@@ -182,11 +210,15 @@ export function Lifecycle({ d, pid, day, refresh, open, user }: Props) {
                   ...blank(project, user),
                   section: "Work",
                   kind: "Note",
-                  title: ref.trim().toUpperCase() + " · " + pack + " brief",
+                  title:
+                    ref.trim().toUpperCase() +
+                    " · " +
+                    (industries.get(pack) ?? pack) +
+                    " brief",
                   topic: noteTopic,
                   body:
                     "Record approved facts and outstanding decisions. Use secure references only. Never include bank details, passwords or identity documents.\n\n" +
-                    packs[pack]
+                    steps
                       .map(
                         ([, offset, title, fields]) =>
                           "Day " +
@@ -204,7 +236,9 @@ export function Lifecycle({ d, pid, day, refresh, open, user }: Props) {
               )
             }
           >
-            {saved ? "Open saved brief" : "Draft " + pack + " brief"}
+            {saved
+              ? "Open saved brief"
+              : "Draft " + (industries.get(pack) ?? pack) + " brief"}
           </button>
         )}
         {project && project.rights.Brand >= 3 && (
@@ -281,7 +315,7 @@ export function Lifecycle({ d, pid, day, refresh, open, user }: Props) {
         ) : (
           <p>
             Choose a project and enter a reference and start date to preview{" "}
-            {packs[pack].length} tasks.
+            {steps.length} tasks.
           </p>
         )}
         <p role="status">{busy ? "Saving…" : note}</p>
