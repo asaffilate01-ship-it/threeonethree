@@ -278,7 +278,7 @@ export function Editor({
                     />
                   </label>
                   <label>
-                    Automatically create the next task on completion
+                    Repeat interval · verify the next date after closing
                     <select
                       disabled={!manager}
                       value={plan.repeat}
@@ -1003,7 +1003,7 @@ export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
             : mail && channel !== "Resend"
               ? "Only the body is sent. Check permission, the recipient and any messaging window before approving."
               : "Only the saved subject and body below will be used."}{" "}
-          The project worker must be configured separately. Queued approvals
+          Verify the channel migration and worker before queueing. Queued approvals
           expire after 24 hours.
         </p>
         <strong>{entry.title}</strong>

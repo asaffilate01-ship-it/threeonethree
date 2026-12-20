@@ -213,3 +213,31 @@ it("denies tools outside project scope", () => {
   expect(screen.queryByText("+ Account register")).toBeNull();
   expect(screen.queryByText("Prepare an assistant request")).toBeNull();
 });
+it("separates identical case references across projects and exposes only the matched entries", () => {
+  show({
+    ...desk,
+    admin: true,
+    projects: [p, { ...p, id: "b", name: "Beta" }],
+    entries: [
+      { ...t, topic: "LC/Supplier/SUP-1/identity" },
+      { ...t, id: "2", kind: "Note", topic: "Brief/Supplier/SUP-1" },
+      { ...t, id: "3", topic: "SUP-1", project: "b" },
+    ],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cases" }));
+  expect(screen.getByText("2 matching cases")).toBeInTheDocument();
+  expect(screen.getByText("View 2 linked entries")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Search cases"), {
+    target: { value: "Beta" },
+  });
+  expect(screen.queryByText("View 2 linked entries")).toBeNull();
+});
+it("falls back to My work for an unavailable admin route", () => {
+  render(
+    <MemoryRouter initialEntries={["/files?view=Import"]}>
+      <Workspace d={desk} user="one" refresh={vi.fn()} signOut={vi.fn()} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("Check sender")).toBeInTheDocument();
+  expect(screen.queryByText("Import project tasks")).toBeNull();
+});

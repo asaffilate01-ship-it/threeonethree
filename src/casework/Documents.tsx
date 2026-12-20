@@ -68,7 +68,7 @@ export function Documents({ d, e }: { d: Desk; e: Entry }) {
     } catch {
       setRows(null);
       setNote(
-        "Document unavailable. Reload versions and check access or file format.",
+        "Document unavailable. Check document service setup, permissions and file format before retrying.",
       );
     } finally {
       setBusy(false);

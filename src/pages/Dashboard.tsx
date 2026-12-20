@@ -65,7 +65,7 @@ export default function Dashboard() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Portfolio Overview</h1>
         <p className="text-sm text-muted-foreground mt-1">{totalProjects} active projects</p>
-        <div className="flex flex-wrap gap-2 mt-3">{[['/projects','Browse projects'],['/files?view=My+work','My work'],['/files?view=Inbox','Inbox'],['/files?view=Calendar','Calendar'],['/files?view=Alerts','Review alerts'],['/files','Project files'],['/files?view=Release+review','Release review']].map(([path,label])=><Link key={path} to={path} className="inline-flex items-center min-h-11 px-3 rounded-lg bg-card border hover:border-primary gap-2 text-sm">{label}<ArrowRight size={14}/></Link>)}</div>
+        <div className="flex flex-wrap gap-2 mt-3">{[['/projects','Browse projects'],['/files?view=My+work','My work'],['/files?view=Cases','Cases'],['/files?view=Inbox','Inbox'],['/files?view=Calendar','Calendar'],['/files?view=Alerts','Review alerts'],['/files','Project files'],['/files?view=Release+review','Release review']].map(([path,label])=><Link key={path} to={path} className="inline-flex items-center min-h-11 px-3 rounded-lg bg-card border hover:border-primary gap-2 text-sm">{label}<ArrowRight size={14}/></Link>)}</div>
       </div>
 
       {/* KPI Row */}
