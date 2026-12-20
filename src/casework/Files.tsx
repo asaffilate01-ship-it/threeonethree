@@ -1,3 +1,5 @@
+import { available, workday } from "./taskQueue";
+import { Workday } from "./Workday";
 import { FileDock } from "./FileDock";
 import { groups } from "./fileNavigation";
 import { CompassBrand } from "@/components/CompassBrand";
@@ -165,16 +167,20 @@ export function Workspace({
         label(e.project),
       ),
   );
+  const info = workday(inScope, day);
+  const ready =
+    tab === "My work"
+      ? available(
+          scoped.filter((e) => !d.archived?.includes(e.project)),
+          info,
+        )
+      : [];
   const queues: Record<string, Entry[]> = {
     All: scoped,
+    ...(tab === "My work" ? { Actionable: ready } : {}),
     Overdue: scoped.filter((e) => e.status !== "Done" && e.due && e.due < day),
     "Due today": scoped.filter((e) => e.status !== "Done" && e.due === day),
-    Waiting: scoped.filter(
-      (e) =>
-        e.kind === "Task" &&
-        e.status !== "Done" &&
-        !!readPlan(e.body).plan.waiting.trim(),
-    ),
+    Waiting: scoped.filter((e) => !!info.get(e)?.issues.length),
     Critical: scoped.filter(
       (e) =>
         e.kind === "Task" &&
@@ -187,12 +193,15 @@ export function Workspace({
       ? { Unassigned: scoped.filter((e) => !e.assignee && e.status !== "Done") }
       : {}),
   };
-  const results = [...(queues[queue] || scoped)].sort(
-    (a, b) =>
-      Number(a.status === "Done") - Number(b.status === "Done") ||
-      Number(urgent(b, day)) - Number(urgent(a, day)) ||
-      (a.due || "9999").localeCompare(b.due || "9999"),
-  );
+  const results =
+    queue === "Actionable" && tab === "My work"
+      ? ready
+      : [...(queues[queue] || scoped)].sort(
+          (a, b) =>
+            Number(a.status === "Done") - Number(b.status === "Done") ||
+            Number(urgent(b, day)) - Number(urgent(a, day)) ||
+            (a.due || "9999").localeCompare(b.due || "9999"),
+        );
   if (tab === "Calendar") results.sort((a, b) => a.due.localeCompare(b.due));
   function clearFilters() {
     filterScope("");
@@ -550,6 +559,18 @@ export function Workspace({
                   ))}
                 </>
               )}
+              {tab === "My work" && queue === "All" && ready.length > 1 && (
+                <Workday
+                  next={ready[0]}
+                  count={ready.length}
+                  project={label(ready[0].project)}
+                  open={() => open(ready[0])}
+                  filter={() => {
+                    focusQueue("Actionable");
+                    expand(50);
+                  }}
+                />
+              )}
               {list && (
                 <section
                   aria-label="Work queues"
@@ -760,6 +781,23 @@ export function Workspace({
                           {readPlan(e.body).plan.waiting &&
                             " · Waiting for " + readPlan(e.body).plan.waiting}
                         </p>
+                      )}
+                      {!!info.get(e)?.issues.length && (
+                        <details className="work-blocks">
+                          <summary>
+                            Check before progressing ·{" "}
+                            {info.get(e).issues.length}
+                          </summary>
+                          <ul>
+                            {info.get(e).issues.map((reason) => (
+                              <li key={reason}>{reason}</li>
+                            ))}
+                          </ul>
+                          <p>
+                            Based on visible work and the recorded brief. Ask a
+                            manager about missing checks.
+                          </p>
+                        </details>
                       )}
                       <Dispatch {...props} entry={e} />
                       <Documents key={e.id + "-" + e.revision} d={d} e={e} />

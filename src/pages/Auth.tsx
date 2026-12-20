@@ -1,3 +1,4 @@
+import { InstallApp } from "@/components/DeviceStatus";
 import {CompassBrand} from "@/components/CompassBrand";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,7 +32,7 @@ export default function Auth() {
         );
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim(),
           password,
         });
         if (error) throw error;
@@ -58,7 +59,7 @@ export default function Auth() {
             Project Compass
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {isSignUp ? "Create your account" : "Sign in to your dashboard"}
+            {isSignUp ? "Create your account" : "Sign in to manage your projects and tasks"}
           </p>
         </div>
 
@@ -159,6 +160,7 @@ export default function Auth() {
           </button>
         </div>
 
+      <InstallApp />
       </motion.div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { InstallApp } from "@/components/DeviceStatus";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 export function Account() {
@@ -5,6 +6,7 @@ export function Account() {
     [busy, wait] = useState(false);
   return (
     <section className="grid gap-3">
+      <InstallApp />
       <h2>Account security</h2>
       <article>
         <form
