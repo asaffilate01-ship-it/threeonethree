@@ -1,3 +1,4 @@
+import { Pilot } from "./Pilot";
 import { marks, markKey } from "./marks";
 import { categories, sectionsByTopic, weights } from "./catalogue";
 import { readPlan, writePlan, empty } from "./task";
@@ -674,6 +675,7 @@ export function Access({ d, refresh }: Props) {
   return (
     <div className="grid gap-4">
       <h2>Project file access</h2>
+      <Pilot d={d} refresh={refresh} />
       {d.mfa && (
         <details>
           <summary>Invite a files-only employee</summary>
@@ -804,7 +806,7 @@ export function Access({ d, refresh }: Props) {
             const f = new FormData(ev.currentTarget);
             const values = {
               person_id: f.get("person"),
-              project_id: f.get("project") || null,
+              project_id: f.get("project") === "all" ? null : f.get("project"),
               area: f.get("area"),
               mode: f.get("mode"),
             };
@@ -830,13 +832,16 @@ export function Access({ d, refresh }: Props) {
           </label>
           <label>
             Project
-            <select name="project">
-              {d.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {p.code}
-                </option>
-              ))}
-              <option value="">All projects including future</option>
+            <select required name="project">
+              <option value="">Choose a scope</option>
+              {d.projects
+                .filter((p) => !d.archived?.includes(p.id))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {p.code}
+                  </option>
+                ))}
+              <option value="all">All projects including future</option>
             </select>
           </label>
           <div className="pair">
@@ -892,8 +897,10 @@ export function Access({ d, refresh }: Props) {
       {d.grants.map((g) => (
         <div className="line" key={g.id}>
           {d.people.find((p) => p.id === g.person)?.email || g.person} ·{" "}
-          {d.projects.find((p) => p.id === g.project)?.name || "All projects"} ·{" "}
-          {g.section} · {g.permission}
+          {g.project
+            ? d.projects.find((p) => p.id === g.project)?.name || g.project
+            : "All projects"}{" "}
+          · {g.section} · {g.permission}
           <button
             disabled={!d.mfa || busy}
             onClick={() =>
@@ -1003,8 +1010,8 @@ export function Dispatch({ d, entry, refresh }: Props & { entry: Entry }) {
             : mail && channel !== "Resend"
               ? "Only the body is sent. Check permission, the recipient and any messaging window before approving."
               : "Only the saved subject and body below will be used."}{" "}
-          Verify the channel migration and worker before queueing. Queued approvals
-          expire after 24 hours.
+          Verify the channel migration and worker before queueing. Queued
+          approvals expire after 24 hours.
         </p>
         <strong>{entry.title}</strong>
         <div className="max-h-72 overflow-auto whitespace-pre-wrap">
