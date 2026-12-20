@@ -174,11 +174,11 @@ export default function Auth() {
               type="button"
               onClick={() => {
                 setEmail("admin@groupcontrol.app");
-                setPassword("Admin123!");
+                setPassword("");
                 setIsSignUp(false);
               }}
               className="mt-2 w-full flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-              title="Pre-fill the local development account"
+              title="Pre-fill the admin email; enter your password privately"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"

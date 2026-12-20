@@ -7,11 +7,11 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 describe('development login helper', () => {
-  it('pre-fills the development account', () => {
+  it('pre-fills the active admin email without embedding a password', () => {
     render(<Auth />);
     fireEvent.click(screen.getByRole('button', { name: /fill dev admin login/i }));
     expect(screen.getByPlaceholderText('Email')).toHaveValue('admin@groupcontrol.app');
-    expect(screen.getByPlaceholderText('Password')).toHaveValue('Admin123!');
+    expect(screen.getByPlaceholderText('Password')).toHaveValue('');
   });
 });
 

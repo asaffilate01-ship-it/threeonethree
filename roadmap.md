@@ -1,0 +1,3 @@
+# Open tasks
+
+- Change the existing admin sign-in email to `admin@itechloungelab.com` after the domain has working mail-server (MX) records. Lovable Cloud rejected the email change; the current login remains `admin@groupcontrol.app`. The requested password change is complete and verified. Keep the same account ID, role and project access; update the development email shortcut and its test only after the email change succeeds.
