@@ -3618,6 +3618,16 @@ export type Database = {
       }
       compass_desk: { Args: Record<PropertyKey, never>; Returns: Json }
       compass_dispatches: { Args: Record<PropertyKey, never>; Returns: Json }
+      compass_documents: {
+        Args: {
+          download_version?: number
+          encoded?: string
+          entry_id: string
+          expected?: number
+          filename?: string
+        }
+        Returns: Json
+      }
       compass_finish: {
         Args: {
           job: string
@@ -3636,6 +3646,29 @@ export type Database = {
           project_id: string
         }
         Returns: undefined
+      }
+      compass_import: {
+        Args: {
+          approval_ref?: string
+          expected_code: string
+          expected_name: string
+          expected_territory: string
+          operation: string
+          plan: Json
+          target: string
+        }
+        Returns: Json
+      }
+      compass_incoming: {
+        Args: {
+          channel: string
+          message: string
+          owner_id: string
+          p: string
+          sender: string
+          sid: string
+        }
+        Returns: boolean
       }
       compass_invite_allowed: {
         Args: Record<PropertyKey, never>

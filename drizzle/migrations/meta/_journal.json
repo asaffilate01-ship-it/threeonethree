@@ -8,6 +8,20 @@
       "when": 1797691695844,
       "tag": "0000_restrict_profiles_read",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797756403981,
+      "tag": "0001_compass_channels",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797756418864,
+      "tag": "0002_portfolio_import",
+      "breakpoints": true
     }
   ]
 }
