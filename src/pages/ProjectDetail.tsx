@@ -252,6 +252,7 @@ export default function ProjectDetail() {
           <div className="min-w-0 break-words">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-bold tracking-tight text-foreground">{project.name}</h1>
+              <Link className="inline-flex min-h-11 items-center text-primary font-semibold" to={"/files?view=Assets&project="+project.id}>Assets & Accounts →</Link>
               <StageBadge stage={project.stage} />
               {p.delivery_type && (
                 <span className={cn("text-[10px] px-2 py-0.5 rounded font-bold uppercase",

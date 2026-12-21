@@ -1,3 +1,4 @@
+import { Assets } from "./Assets";
 import { available, workday } from "./taskQueue";
 import { Workday } from "./Workday";
 import { FileDock } from "./FileDock";
@@ -110,6 +111,7 @@ export function Workspace({
     params.get("view") ||
     (pid ? "All entries" : d.admin ? "Projects" : "My work");
   const tabs = [
+    "Assets",
     "Projects",
     "Cases",
     "Account",
@@ -444,6 +446,7 @@ export function Workspace({
               {requestedTab !== tab && !d.admin && (
                 <p role="alert">Administrator access required.</p>
               )}
+              {tab === "Assets" && <Assets key={pid+user} d={d} pid={pid} day={day} user={user}/>}
               {tab === "Exceptions" && d.admin && (
                 <Overview
                   key={pid}

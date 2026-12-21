@@ -425,8 +425,93 @@ set test.uid='00000000-0000-4000-8000-000000000002';`);
   console.log(
     "Assigned-only pilot, review, owner closure and revocation passed",
   );
+  await asUser(admin);
+  const asset = async (op, item = {}) =>
+    (
+      await db.query("select compass_assets($1,$2) v", [
+        op,
+        JSON.stringify(item),
+      ])
+    ).rows[0].v;
+  const account = await asset("save", {
+    name: "Test account",
+    area: "Account",
+    state: "Draft",
+    details: { login: "owner@example.test" },
+  });
+  const base = {
+    area: "Domain",
+    project: target.id,
+    name: "alpha.test",
+    state: "Draft",
+    details: { provider: "Test" },
+    account_id: account,
+    assignee: pilot,
+  };
+  const aid = await asset("save", base);
+  await assert.rejects(asset("save", base));
+  await assert.rejects(asset("archive", { id: account, revision: 1 }));
+  const another = await asset("save", {
+    ...base,
+    name: "other.test",
+    assignee: null,
+  });
+  const rule = {
+    person: pilot,
+    project: target.id,
+    area: "Domain",
+    mode: "assigned",
+  };
+  await asset("grant", rule);
+  await asUser(pilot);
+  await assert.rejects(db.query("select * from compass.assets"));
+  const staffView = await asset("list");
+  assert.deepEqual(
+    staffView.items.map((x) => x.id),
+    [aid],
+  );
+  assert(!JSON.stringify(staffView).includes(account));
+  await assert.rejects(asset("grant", rule));
+  await assert.rejects(asset("history", { id: aid }));
+  await assert.rejects(asset("save", { ...base, id: another, revision: 1 }));
+  await assert.rejects(
+    asset("save", {
+      ...base,
+      id: aid,
+      revision: 1,
+      details: { login: "hidden" },
+    }),
+  );
+  await asset("upload", {
+    id: aid,
+    revision: 1,
+    filename: "invoice.pdf",
+    data: "JVBERi0xLjQ=",
+  });
+  const file = (await asset("list")).items[0].files[0].id;
+  await assert.rejects(asset("save", { ...base, id: aid, revision: 1 }));
+  await asset("save", { ...base, id: aid, revision: 2, state: "Review" });
+  await assert.rejects(asset("approve", { id: aid, revision: 3 }));
+  await asUser(admin);
+  await asset("approve", { id: aid, revision: 3 });
+  await asset("grant", { ...rule, project: null, mode: "read" });
+  await asset("grant", { ...rule, mode: "hidden" });
+  await asUser(pilot);
+  assert(!(await asset("list")).items.some((x) => x.project === target.id));
+  await assert.rejects(asset("download", { id: aid, file }));
+  await asUser(admin);
+  assert((await asset("history", { id: aid })).length >= 5);
+  await db.exec(
+    'reset role;create or replace function auth.jwt() returns jsonb language sql stable as $$select \'{"aal":"aal1"}\'::jsonb$$;set role authenticated',
+  );
+  assert.equal((await asset("list")).admin, false);
+  await assert.rejects(asset("grant", rule));
+  await assert.rejects(asset("save", { ...base, name: "mfa.test" }));
+  console.log(
+    "Asset isolation, shared accounts, file access, MFA, approvals, revision and deny checks passed",
+  );
   await db.close();
 } catch (e) {
-  console.log(e.message, e.detail);
+  console.log(e.message, e.detail, e.where);
   process.exit(1);
 }
