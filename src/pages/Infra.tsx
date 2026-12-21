@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import { motion } from 'framer-motion';
 import { useDomains, useHosting, useEmailServices, useSslCertificates } from '@/hooks/useProjectData';
 import { Globe, Server, Mail, Shield, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
@@ -21,6 +22,7 @@ export default function Infra() {
     <div className="space-y-6 max-w-6xl">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Domains & Infrastructure</h1>
+        <Link className="inline-flex min-h-11 items-center text-primary font-semibold" to="/files?view=Assets">Open Assets & Accounts →</Link><p className="text-sm">Earlier records below are retained for reference. Manage new records and renewals in Assets.</p>
         <p className="text-sm text-muted-foreground mt-1">Domain, hosting, email & SSL tracking across all projects</p>
       </div>
 
