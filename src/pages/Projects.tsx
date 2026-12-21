@@ -1,3 +1,7 @@
+import {
+  TrashProject,
+  type DirectoryProject,
+} from "@/components/modals/TrashProject";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -70,14 +74,15 @@ export default function Projects() {
     [pending, confirm] = useState<Project[]>([]),
     [busy, wait] = useState(false),
     [selected, choose] = useState<string[]>([]);
-  const archived = scope === "Archived";
-  const active = rows.filter((p) => p.is_active);
+  const trash = admin && scope === "Trash";
+  const archived = scope === "Archived" || trash;
+  const active: DirectoryProject[] = rows.filter((p) => p.is_active);
   const counts = new Map<string, number>();
   for (const p of active) {
     const key = comparisonName(p.name);
     if (key) counts.set(key, (counts.get(key) || 0) + 1);
   }
-  const groups: Record<string, Project[]> = {
+  const groups: Record<string, DirectoryProject[]> = {
     Active: active,
     "Missing details": active.filter((p) => !p.short_description?.trim()),
     "No owner": active.filter((p) => !p.owner?.trim()),
@@ -95,7 +100,14 @@ export default function Projects() {
         memberships?.some((m) => m.project_id === p.id) &&
         (!owner || p.owner !== owner),
     ),
-    ...(admin ? { Archived: rows.filter((p) => !p.is_active) } : {}),
+    ...(admin
+      ? {
+          Archived: rows.filter(
+            (p: DirectoryProject) => !p.is_active && !p.trashed_at,
+          ),
+          Trash: rows.filter((p: DirectoryProject) => !!p.trashed_at),
+        }
+      : {}),
   };
   const visible = (
     Object.prototype.hasOwnProperty.call(groups, scope) ? groups[scope] : active
@@ -306,7 +318,7 @@ export default function Projects() {
           {visible.length ? (page - 1) * pageSize + 1 : 0}–
           {(page - 1) * pageSize + subset.length} of {visible.length} projects
         </span>
-        {admin && subset.length > 0 && (
+        {admin && !trash && subset.length > 0 && (
           <Button
             variant="ghost"
             onClick={() => {
@@ -370,7 +382,7 @@ export default function Projects() {
             </Link>
           </Button>
         )}
-        {admin && !!marked.length && (
+        {admin && !trash && !!marked.length && (
           <Button variant="outline" onClick={() => confirm(marked)}>
             {action} {marked.length}
           </Button>
@@ -427,7 +439,7 @@ export default function Projects() {
               }
             >
               <div className="flex items-start gap-2 min-w-0 flex-1">
-                {admin && (
+                {admin && !trash && (
                   <label className="py-2 pr-1">
                     <input
                       className="size-4 accent-primary"
@@ -448,12 +460,22 @@ export default function Projects() {
                   <p className="text-xs text-muted-foreground break-words tabular-nums">
                     {p.code} · {p.territory}
                   </p>
-                  <Link
-                    to={"/projects/" + p.id}
-                    className="font-semibold break-words hover:underline"
-                  >
-                    {p.name}
-                  </Link>
+                  {trash ? (
+                    <div className="break-words">
+                      <strong>{p.name}</strong>
+                      <p>
+                        Deleted{" "}
+                        {new Date(p.trashed_at!).toLocaleDateString("en-GB")}
+                      </p>
+                    </div>
+                  ) : (
+                    <Link
+                      to={"/projects/" + p.id}
+                      className="font-semibold break-words hover:underline"
+                    >
+                      {p.name}
+                    </Link>
+                  )}
                   {info && info.title !== p.name && (
                     <p className="text-xs break-words text-muted-foreground">
                       Originally {info.title}
@@ -488,7 +510,7 @@ export default function Projects() {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-1">
-                {editable(p.id) && (
+                {!trash && editable(p.id) && (
                   <Button variant="outline" onClick={() => open(p)}>
                     <Pencil size={14} />
                     Edit
@@ -499,10 +521,13 @@ export default function Projects() {
                     <Link to={"/launch-control?project=" + p.id}>Brief</Link>
                   </Button>
                 )}
-                <Button asChild variant="ghost">
-                  <Link to={"/files?project=" + p.id}>Files</Link>
-                </Button>
-                {admin && (
+                {!trash && (
+                  <Button asChild variant="ghost">
+                    <Link to={"/files?project=" + p.id}>Files</Link>
+                  </Button>
+                )}
+                {admin && <TrashProject project={p} />}
+                {admin && !trash && (
                   <Button variant="ghost" onClick={() => confirm([p])}>
                     {archived ? (
                       <ArchiveRestore size={14} />

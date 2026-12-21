@@ -501,9 +501,49 @@ set test.uid='00000000-0000-4000-8000-000000000002';`);
   await assert.rejects(asset("download", { id: aid, file }));
   await asUser(admin);
   assert((await asset("history", { id: aid })).length >= 5);
+  const version = async () =>
+    (
+      await db.query(
+        "select code, updated_at::text stamp, is_active, trashed_at from projects where id=$1",
+        [target.id],
+      )
+    ).rows[0];
+  const changeTrash = (v, restore = false) =>
+    db.query("select compass_trash($1,$2,$3,$4)", [
+      target.id,
+      v.stamp,
+      v.code,
+      restore,
+    ]);
+  const initial = await version();
+  await asUser(pilot);
+  await assert.rejects(changeTrash(initial), /MFA/);
+  await asUser(admin);
+  await assert.rejects(changeTrash({ ...initial, code: "wrong" }), /changed/);
+  await changeTrash(initial);
+  assert.equal((await version()).is_active, false);
+  assert(!(await pilotDesk()).projects.some((x) => x.id === target.id));
+  assert(!(await asset("list")).items.some((x) => x.id === aid));
+  await assert.rejects(changeTrash(initial), /changed/);
+  await assert.rejects(
+    db.query("delete from projects where id=$1", [target.id]),
+  );
+  await changeTrash(await version(), true);
+  assert.equal((await version()).is_active, initial.is_active);
+  assert((await pilotDesk()).entries.some((e) => e.id === pilotId));
+  assert((await asset("list")).items.some((x) => x.id === aid));
+  assert(
+    (await pilotDesk()).history.some(
+      (x) => x.action === "RESTORE" && x.project === target.id,
+    ),
+  );
+  console.log(
+    "Project trash, recovery, linked assets, stale version and role checks passed",
+  );
   await db.exec(
     'reset role;create or replace function auth.jwt() returns jsonb language sql stable as $$select \'{"aal":"aal1"}\'::jsonb$$;set role authenticated',
   );
+  await assert.rejects(changeTrash(await version()), /MFA/);
   assert.equal((await asset("list")).admin, false);
   await assert.rejects(asset("grant", rule));
   await assert.rejects(asset("save", { ...base, name: "mfa.test" }));
