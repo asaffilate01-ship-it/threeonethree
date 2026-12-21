@@ -930,7 +930,7 @@ export function Workspace({
                             ? "Site mapping"
                             : "Files-only restriction"}
                         </p>
-                      ) : h.entity === "entries" ? (
+                      ) : h.entity === "projects" ? (<p>{h.before} → {h.after}</p>) : h.entity === "entries" ? (
                         <p>
                           {h.before} → {h.after} · {name(h.old_owner)} →{" "}
                           {name(h.new_owner)}
