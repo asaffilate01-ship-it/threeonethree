@@ -53,3 +53,54 @@ create or replace function compass.level_for(who uuid,p uuid,s text) returns int
  when 'read' then 1 when 'assigned' then 2 when 'edit' then 3 when 'manage' then 4 end),0) end
  from compass.access where person=who and (project is null or project=p) and section in ('*',s)
 $$;
+--> statement-breakpoint
+-- A preview is advisory. Always repeat every check while holding the row lock.
+create function public.compass_purge_empty(project_id uuid, expected_version timestamptz, confirmation text default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare p public.projects; dep record; linked boolean; blockers text[]:=array[]::text[];
+begin
+ if auth.uid() is null or public.has_role(auth.uid(),'admin') is not true
+ or (auth.jwt()->>'aal') is distinct from 'aal2' then raise exception 'Administrator MFA required';end if;
+ select * into p from public.projects where id=project_id for update;
+ if not found or p.trashed_at is null or p.is_active is not false or expected_version is null
+ or p.updated_at is distinct from expected_version or nullif(trim(p.code),'') is null then raise exception 'Project changed or outside Trash';end if;
+ if confirmation is not null and confirmation is distinct from ('DELETE '||p.code) then raise exception 'Incorrect confirmation';end if;
+ if p.stage::text <> 'idea' or p.launch_target_date is not null or length(trim(concat(p.short_description,p.industry,p.owner,p.audience,p.revenue_model)))>0 then
+ blockers:=array_append(blockers,'Project brief, ownership or launch details');end if;
+ if coalesce(p.is_live,false) or coalesce(p.has_logo,false) or coalesce(p.email_api_configured,false)
+ or coalesce(p.payment_gateway_configured,false) or coalesce(p.whatsapp_configured,false)
+ or coalesce(p.stripe_configured,false) or coalesce(p.analytics_configured,false)
+ or length(trim(concat(p.notes,p.logo_url,p.test_domain,p.social_facebook,p.social_tiktok,p.social_instagram,
+ p.social_youtube,p.social_x,p.social_linkedin,p.whatsapp_number)))>0 then
+ blockers:=array_append(blockers,'Project notes, branding, contacts or live configuration');
+ end if;
+ -- Derive blockers from the live catalogue so future foreign keys also protect their rows.
+ for dep in
+ select ns.nspname as ns,rel.relname as tbl,src.attname as col,dst.attname as dest,
+ cardinality(c.conkey) as width from pg_catalog.pg_constraint c
+ join pg_catalog.pg_class rel on rel.oid=c.conrelid
+ join pg_catalog.pg_namespace ns on ns.oid=rel.relnamespace
+ join pg_catalog.pg_attribute src on src.attrelid=c.conrelid and src.attnum=c.conkey[1]
+ join pg_catalog.pg_attribute dst on dst.attrelid=c.confrelid and dst.attnum=c.confkey[1]
+ where c.contype='f' and c.confrelid='public.projects'::regclass
+ loop
+ if dep.width<>1 or dep.ns not in ('public','compass') or dep.dest not in ('id','code') then raise exception 'Unsupported project dependency';end if;
+ if dep.dest='id' then
+ execute format('select exists(select 1 from %I.%I where %I=$1)',dep.ns,dep.tbl,dep.col) into linked using p.id;
+ else
+ execute format('select exists(select 1 from %I.%I where %I=$1)',dep.ns,dep.tbl,dep.col) into linked using p.code;
+ end if;
+ if linked then blockers:=array_append(blockers,replace(dep.tbl,'_',' '));end if;
+ end loop;
+ if exists(select 1 from compass.identities where project=p.id) or exists(select 1 from compass.launches where project=p.id) then
+ blockers:=array_append(blockers,'Linked sign-in records');end if;
+ if confirmation is null or cardinality(blockers)>0 then return jsonb_build_object('deleted',false,'blockers',blockers);end if;
+ insert into compass.history(actor,entity,action,previous,current_row)
+ values(auth.uid(),'projects','PURGE',jsonb_build_object('project',p.id,'title',p.name,'code',p.code,'status','Trash'),
+ jsonb_build_object('project',p.id,'title',p.name,'code',p.code,'status','Permanently deleted'));
+ delete from public.projects where id=p.id and trashed_at is not null and not is_active;
+ if not found then raise exception 'Project changed';end if;
+ return jsonb_build_object('deleted',true,'blockers',blockers);
+end $$;
+revoke all on function public.compass_purge_empty(uuid,timestamptz,text) from public,anon;
+grant execute on function public.compass_purge_empty(uuid,timestamptz,text) to authenticated;

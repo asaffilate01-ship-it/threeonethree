@@ -139,6 +139,7 @@ type RPC = (
     | "compass_desk"
     | "compass_assets"
     | "compass_trash"
+    | "compass_purge_empty"
     | "compass_documents"
     | "compass_save"
     | "compass_grant"

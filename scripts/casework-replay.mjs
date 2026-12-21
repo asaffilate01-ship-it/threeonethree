@@ -528,6 +528,62 @@ set test.uid='00000000-0000-4000-8000-000000000002';`);
   await assert.rejects(
     db.query("delete from projects where id=$1", [target.id]),
   );
+  const purge = async (id, stamp, confirmation = null) =>
+    (
+      await db.query("select compass_purge_empty($1,$2,$3) x", [
+        id,
+        stamp,
+        confirmation,
+      ])
+    ).rows[0].x;
+  const deletedVersion = await version();
+  const denied = await purge(
+    target.id,
+    deletedVersion.stamp,
+    "DELETE " + deletedVersion.code,
+  );
+  assert(
+    !denied.deleted &&
+      denied.blockers.includes("assets") &&
+      denied.blockers.includes("entries"),
+  );
+  await db.exec(
+    "reset role;insert into projects(name,code) values('Empty temporary project','TEST-EMPTY');set role authenticated",
+  );
+  const empty = async () =>
+    (
+      await db.query(
+        "select id,updated_at::text stamp from public.projects where code='TEST-EMPTY'",
+      )
+    ).rows[0];
+  const temp = await empty();
+  await assert.rejects(
+    purge(temp.id, temp.stamp, "DELETE TEST-EMPTY"),
+    /outside Trash/,
+  );
+  await db.query("select compass_trash($1,$2,'TEST-EMPTY',false)", [
+    temp.id,
+    temp.stamp,
+  ]);
+  const trashed = await empty();
+  await asUser(pilot);
+  await assert.rejects(
+    purge(temp.id, trashed.stamp, "DELETE TEST-EMPTY"),
+    /MFA/,
+  );
+  await asUser(admin);
+  await assert.rejects(
+    purge(temp.id, trashed.stamp, "DELETE WRONG"),
+    /confirmation/,
+  );
+  assert.deepEqual((await purge(temp.id, trashed.stamp)).blockers, []);
+  assert((await purge(temp.id, trashed.stamp, "DELETE TEST-EMPTY")).deleted);
+  assert.equal(await empty(), undefined);
+  assert(
+    (await pilotDesk()).history.some(
+      (x) => x.action === "PURGE" && x.project === temp.id,
+    ),
+  );
   await changeTrash(await version(), true);
   assert.equal((await version()).is_active, initial.is_active);
   assert((await pilotDesk()).entries.some((e) => e.id === pilotId));

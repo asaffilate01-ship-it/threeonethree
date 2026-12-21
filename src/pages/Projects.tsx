@@ -1,4 +1,5 @@
 import {
+  PurgeProject,
   TrashProject,
   type DirectoryProject,
 } from "@/components/modals/TrashProject";
@@ -527,6 +528,7 @@ export default function Projects() {
                   </Button>
                 )}
                 {admin && <TrashProject project={p} />}
+                {trash && <PurgeProject project={p} />}
                 {admin && !trash && (
                   <Button variant="ghost" onClick={() => confirm([p])}>
                     {archived ? (
