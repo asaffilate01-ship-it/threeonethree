@@ -43,6 +43,13 @@
       "when": 1797893493938,
       "tag": "0005_project_trash",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797894139741,
+      "tag": "0006_project_trash_companion",
+      "breakpoints": true
     }
   ]
 }

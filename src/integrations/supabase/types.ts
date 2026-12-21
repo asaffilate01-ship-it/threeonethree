@@ -3029,6 +3029,8 @@ export type Database = {
           terms_done: boolean | null
           territory: string
           test_domain: string | null
+          trash_was_active: boolean | null
+          trashed_at: string | null
           updated_at: string
           whatsapp_configured: boolean | null
           whatsapp_number: string | null
@@ -3086,6 +3088,8 @@ export type Database = {
           terms_done?: boolean | null
           territory?: string
           test_domain?: string | null
+          trash_was_active?: boolean | null
+          trashed_at?: string | null
           updated_at?: string
           whatsapp_configured?: boolean | null
           whatsapp_number?: string | null
@@ -3142,6 +3146,8 @@ export type Database = {
           terms_done?: boolean | null
           territory?: string
           test_domain?: string | null
+          trash_was_active?: boolean | null
+          trashed_at?: string | null
           updated_at?: string
           whatsapp_configured?: boolean | null
           whatsapp_number?: string | null
@@ -3698,10 +3704,27 @@ export type Database = {
         Returns: number
       }
       compass_pack: { Args: { items: Json }; Returns: number }
+      compass_purge_empty: {
+        Args: {
+          confirmation?: string
+          expected_version: string
+          project_id: string
+        }
+        Returns: Json
+      }
       compass_restrict: { Args: { person_id: string }; Returns: undefined }
       compass_save: { Args: { item: Json }; Returns: string }
       compass_staff_only: { Args: Record<PropertyKey, never>; Returns: boolean }
       compass_take: { Args: { enabled: string[]; p: string }; Returns: Json }
+      compass_trash: {
+        Args: {
+          expected_code: string
+          expected_version: string
+          project_id: string
+          restore: boolean
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
