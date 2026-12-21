@@ -3607,6 +3607,7 @@ export type Database = {
         }
         Returns: string
       }
+      compass_assets: { Args: { item?: Json; op: string }; Returns: Json }
       compass_consume: {
         Args: {
           issuer_id: string

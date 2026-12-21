@@ -29,6 +29,13 @@
       "when": 1797869821957,
       "tag": "0003_asset_register",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797870534844,
+      "tag": "0004_asset_register_companion",
+      "breakpoints": true
     }
   ]
 }
