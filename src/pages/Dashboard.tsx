@@ -69,7 +69,7 @@ export default function Dashboard() {
         <p className="text-sm text-slate-300 mt-1">{totalProjects} projects · {blockedTasks.length} blocked tasks</p></div>
         <Link to="/files" className="inline-flex items-center min-h-11 px-4 rounded-xl bg-amber-300 text-slate-950 font-semibold gap-2 text-sm">Project files <ArrowRight size={16}/></Link></div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-5">{[
-        ["/projects","Projects"],["/files?view=My+work","My work"],["/files?view=Inbox","Inbox"],["/files?view=Handbook","PA handbook"],
+        ["/files?view=Portfolio+board","Portfolio board"],["/projects","Projects"],["/files?view=My+work","My work"],["/files?view=Inbox","Inbox"],["/files?view=Handbook","PA handbook"],
         ["/files?view=Cases","Cases"],["/files?view=Calendar","Calendar"],["/files?view=Alerts","Review alerts"],["/files?view=Release+review","Release review"]
         ].map(([path,label])=><Link key={path} to={path} className="flex items-center justify-between min-h-12 px-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 focus-visible:ring-2 gap-2 text-sm">{label}<ArrowRight className="shrink-0 text-slate-400" size={15}/></Link>)}</div>
       </section>

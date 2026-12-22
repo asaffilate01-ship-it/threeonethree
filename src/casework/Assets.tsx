@@ -1,3 +1,4 @@
+import { assetMatch } from "./boardModel";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -53,18 +54,19 @@ export function Assets(props: Props) {
   );
 }
 export function RegisterView({
+  initial,
   data,
   d,
   pid,
   day,
   refresh,
-}: Props & { data: Register; refresh: () => Promise<void> }) {
+}: Props & { initial?: Asset; data: Register; refresh: () => Promise<void> }) {
   const [project, setProject] = useState(pid),
     [area, setArea] = useState(""),
     [term, search] = useState(""),
     [filter, select] = useState("Current"),
     [account, link] = useState(""),
-    [edit, open] = useState<Asset | null>(null),
+    [edit, open] = useState<Asset | null>(initial || null),
     [busy, setBusy] = useState(false),
     [notice, say] = useState(""),
     [limit, more] = useState(30),
@@ -161,6 +163,20 @@ export function RegisterView({
   };
   async function run(op: string, item: unknown, filename?: string) {
     if (busy) return;
+    if (
+      op === "save" &&
+      edit &&
+      ["Domain", "Repository"].includes(edit.area) &&
+      assetMatch(items, edit).length &&
+      (!edit.id ||
+        edit.name !== current?.name ||
+        edit.details.url !== current?.details.url)
+    ) {
+      say(
+        "A matching asset is already visible. Review it before adding another.",
+      );
+      return;
+    }
     say("");
     setBusy(true);
     try {
@@ -376,7 +392,7 @@ export function RegisterView({
                 className="grid min-w-0 gap-3"
               >
                 {edit.area !== "Account" &&
-                  (!edit.id ? (
+                  (!edit.id && !initial ? (
                     <div className="pair">
                       <label>
                         Project

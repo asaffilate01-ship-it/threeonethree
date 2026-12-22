@@ -1,0 +1,158 @@
+.pc-board,
+.pc-list,
+.pc-grid,
+.pc-review[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.pc-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+}
+.pc-board .pc-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.pc-board .pc-find {
+  position: relative;
+  flex: 1 1 220px;
+}
+.pc-find svg {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+}
+.pc-find input[type="search"] {
+  padding-left: 36px;
+}
+.pc-board article {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.pc-board article p {
+  white-space: pre-wrap;
+}
+.pc-board .pc-title {
+  font-size: 1.1rem;
+  font-weight: 650;
+  justify-content: start;
+  padding-left: 0;
+  text-align: left;
+  border: 0;
+}
+.pc-card .line:last-child {
+  border-top: 1px solid hsl(var(--border));
+  padding-top: 8px;
+  font-size: 0.875rem;
+}
+.pc-board progress {
+  width: 100%;
+  height: 9px;
+  accent-color: hsl(var(--primary));
+}
+.pc-board .pc-warn {
+  font-weight: 700;
+  color: hsl(var(--destructive));
+}
+.pc-board .pc-review {
+  padding: 16px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+}
+.pc-board a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.pc-board .pc-controls select {
+  max-width: min(240px, 100%);
+}
+.pc-board .file-summary button {
+  align-items: start;
+}
+.pc-board .pc-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pc-board .pc-list article > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .pc-board .pc-controls > * {
+    flex: 1 1 auto;
+  }
+  .pc-board .pc-controls select {
+    max-width: 100%;
+  }
+  .pc-board .pc-controls .pc-find {
+    flex-basis: 100%;
+  }
+  .pc-board .pc-list article progress {
+    display: none;
+  }
+  .pc-board .file-summary button {
+    padding: 12px;
+  }
+}
+.pc-lanes {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pc-lanes > section {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.files .pc-board .pc-warn {
+  color: #ffaaa2;
+}
+.files .pc-board .file-summary button:nth-child(3) strong {
+  color: #ffaaa2;
+}
+.files .pc-board .file-summary button:nth-child(2) strong {
+  color: #6edbcc;
+}
+@media (max-width: 800px) {
+  .pc-lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.files.caseforms .pc-board .pc-find input[type="search"] {
+  padding-left: 38px;
+}
+.files.caseforms .pc-board .file-summary button[aria-pressed="true"],
+.files.caseforms .pc-board .pc-controls button[aria-pressed="true"],
+.files.caseforms .pc-board .pc-card button[aria-pressed="true"] {
+  background: #162d51;
+  border-color: #649be7;
+  color: #f1f6ff;
+}
+.files.caseforms .pc-board .pc-title {
+  border: 0;
+  background: none;
+  padding: 0;
+  justify-content: flex-start;
+}
+.files.caseforms .pc-board .pc-title:hover {
+  text-decoration: underline;
+}
+.files.caseforms .pc-board a {
+  color: #9fcaff;
+}
+.files.caseforms .pc-board .pc-find svg {
+  pointer-events: none;
+}
