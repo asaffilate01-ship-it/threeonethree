@@ -133,6 +133,7 @@ export default function MobileBottomNav() {
               ["/projects", "Projects"],
               ["/files?view=My+work", "My work"],
               ["/files", "Project files"],
+              ["/files?view=Portfolio+board", "Portfolio board"],
               ["/files?view=Handbook", "PA handbook"],
               ["/crm", "CRM account"],
               ["/case-desk", "Case / approval"],

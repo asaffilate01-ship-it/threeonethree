@@ -1,3 +1,4 @@
+import { Board } from "./Board";
 import { Assets } from "./Assets";
 import { available, workday } from "./taskQueue";
 import { Workday } from "./Workday";
@@ -111,6 +112,7 @@ export function Workspace({
     params.get("view") ||
     (pid ? "All entries" : d.admin ? "Projects" : "My work");
   const tabs = [
+    "Portfolio board",
     "Assets",
     "Projects",
     "Cases",
@@ -446,7 +448,29 @@ export function Workspace({
               {requestedTab !== tab && !d.admin && (
                 <p role="alert">Administrator access required.</p>
               )}
-              {tab === "Assets" && <Assets key={pid+user} d={d} pid={pid} day={day} user={user}/>}
+              {tab === "Portfolio board" && (
+                <Board
+                  edit={edit}
+                  close={() => open(null)}
+                  refresh={refresh}
+                  key={pid + user}
+                  d={d}
+                  pid={pid}
+                  user={user}
+                  day={day}
+                  go={go}
+                  open={open}
+                />
+              )}
+              {tab === "Assets" && (
+                <Assets
+                  key={pid + user}
+                  d={d}
+                  pid={pid}
+                  day={day}
+                  user={user}
+                />
+              )}
               {tab === "Exceptions" && d.admin && (
                 <Overview
                   key={pid}
@@ -930,7 +954,11 @@ export function Workspace({
                             ? "Site mapping"
                             : "Files-only restriction"}
                         </p>
-                      ) : h.entity === "projects" ? (<p>{h.before} → {h.after}</p>) : h.entity === "entries" ? (
+                      ) : h.entity === "projects" ? (
+                        <p>
+                          {h.before} → {h.after}
+                        </p>
+                      ) : h.entity === "entries" ? (
                         <p>
                           {h.before} → {h.after} · {name(h.old_owner)} →{" "}
                           {name(h.new_owner)}
@@ -951,7 +979,8 @@ export function Workspace({
                 (d.admin && tab === "History" && history.length > limit)) && (
                 <button onClick={() => expand(limit + 50)}>Show 50 more</button>
               )}
-              {edit &&
+              {tab !== "Portfolio board" &&
+                edit &&
                 (!edit.id || d.entries.some((e) => e.id === edit.id)) && (
                   <Editor {...props} initial={edit} close={() => open(null)} />
                 )}

@@ -1,3 +1,5 @@
+import type { Register } from "./assetModel";
+import { duplicate, safeLink, sensitive } from "./boardModel";
 import { templates } from "./handbookSteps";
 import { Pilot } from "./Pilot";
 import { marks, markKey } from "./marks";
@@ -56,11 +58,16 @@ function useSave(refresh: Props["refresh"]) {
 }
 export function Editor({
   initial,
+  boardAssets,
   d,
   user,
   refresh,
   close,
-}: Props & { initial: Entry; close: () => void }) {
+}: Props & {
+  initial: Entry;
+  close: () => void;
+  boardAssets?: Register["items"];
+}) {
   const parsed =
     initial.kind === "Task"
       ? readPlan(initial.body)
@@ -137,6 +144,42 @@ export function Editor({
                   throw Error(
                     "Record evidence before completing a library check.",
                   );
+                if (
+                  sensitive([e.title, e.topic, e.body, e.reference].join("\n"))
+                )
+                  throw Error(
+                    "Remove possible secrets or signed URLs. Use the protected account register.",
+                  );
+                if (
+                  !e.id &&
+                  ["Issue", "Action", "Integration", "Task", "Note"].includes(
+                    e.kind,
+                  ) &&
+                  duplicate(e, d)
+                )
+                  throw Error(
+                    "A similar entry already exists in this project. Review it first.",
+                  );
+                if (
+                  e.kind === "Integration" &&
+                  ["Migration", "Deployment", "Pull request"].includes(
+                    e.topic,
+                  ) &&
+                  e.reference &&
+                  !safeLink(e.reference)
+                )
+                  throw Error(
+                    "Use a clean HTTPS evidence URL without credentials or signed parameters.",
+                  );
+                if (
+                  e.kind === "Action" &&
+                  e.topic === "Checkpoint" &&
+                  e.status === "Done" &&
+                  !e.reference.trim()
+                )
+                  throw Error(
+                    "Add verification evidence before closing a checkpoint.",
+                  );
                 await rpc("compass_save", { item: { ...e, body } });
                 close();
                 return "Saved";
@@ -206,13 +249,21 @@ export function Editor({
               />
             </label>
             <label>
-              Case or thread reference
+              {e.kind === "Integration"
+                ? "Engineering category or thread"
+                : "Case or thread reference"}
+              {e.kind === "Integration" && (
+                <datalist id="board-categories">
+                  {options(["Migration", "Deployment", "Pull request"])}
+                </datalist>
+              )}
               <input
                 readOnly={
                   !!e.id &&
                   e.kind === "Task" &&
                   (!manager || initial.topic.startsWith("PA "))
                 }
+                list={e.kind === "Integration" ? "board-categories" : undefined}
                 maxLength={120}
                 value={e.topic}
                 onChange={(ev) => change({ topic: ev.target.value })}
@@ -226,10 +277,66 @@ export function Editor({
                 rows={5}
                 maxLength={20000}
                 required={fixed || e.status === "Blocked"}
-                value={e.body}
-                onChange={(ev) => change({ body: ev.target.value })}
+                value={e.body.replace(
+                  /\n?\[Linked asset\] [a-f0-9-]{36}$/i,
+                  "",
+                )}
+                onChange={(ev) =>
+                  change({
+                    body:
+                      ev.target.value +
+                      (e.body.match(
+                        /\n?\[Linked asset\] [a-f0-9-]{36}$/i,
+                      )?.[0] || ""),
+                  })
+                }
               />
             </label>
+            {boardAssets &&
+              boardAssets.some(
+                (a) => a.project === e.project && a.state !== "Archived",
+              ) &&
+              ["Issue", "Task", "Note", "Action", "Integration"].includes(
+                e.kind,
+              ) && (
+                <label>
+                  Linked asset
+                  <select
+                    value={
+                      e.body.match(/\[Linked asset\] ([a-f0-9-]{36})$/i)?.[1] ||
+                      ""
+                    }
+                    onChange={(ev) => {
+                      const body = e.body.replace(
+                        /\n?\[Linked asset\] [a-f0-9-]{36}$/i,
+                        "",
+                      );
+                      change({
+                        body:
+                          body +
+                          (ev.target.value
+                            ? "\n[Linked asset] " + ev.target.value
+                            : ""),
+                      });
+                    }}
+                  >
+                    <option value="">No visible link</option>
+                    {boardAssets
+                      .filter(
+                        (a) =>
+                          a.id &&
+                          a.project === e.project &&
+                          a.area !== "Account" &&
+                          a.state !== "Archived",
+                      )
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.area} · {a.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
             {e.kind === "Task" && !locked && (
               <details>
                 <summary>Add a handbook template to these notes</summary>
