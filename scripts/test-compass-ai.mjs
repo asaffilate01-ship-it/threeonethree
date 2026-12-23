@@ -58,6 +58,9 @@ await assert.rejects(reserve(51), /blocked/);
 await run("set role authenticated;select compass_ai_status(true);reset role");
 await assert.rejects(reserve(1));
 assert.equal((await state()).paused, true);
+await assert.rejects(run("delete from public.projects"), /Unmap/);
+await assert.rejects(run("insert into compass_ai.links values(gen_random_uuid(),'proj_orphan',false)"), /Missing Compass/);
+await run("delete from compass_ai.links; delete from public.projects");
 await db.close();
 console.log(
   "Budget, duplicate, permission, grant, month and stop tests passed",

@@ -11,10 +11,30 @@ create table compass_ai.grants (
   exclude using gist (valid with &&)
 );
 create table compass_ai.links (
-  project uuid primary key references public.projects(id) on delete cascade,
+  project uuid primary key,
   provider text unique not null check(provider ~ '^proj_[A-Za-z0-9_-]+$'),
   enabled boolean not null default false
 );
+-- The existing purge routine rejects all new FK dependencies. Protect
+-- mapped projects explicitly and serialize map creation with deletion.
+create function compass_ai.guard_link() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if tg_op='DELETE' then
+    if exists(select 1 from compass_ai.links where project=old.id) then
+      raise exception 'Unmap the AI project before deletion';
+    end if;
+    return old;
+  end if;
+  perform 1 from public.projects where id=new.project for key share;
+  if not found then raise exception 'Missing Compass project'; end if;
+  return new;
+end $$;
+create trigger compass_ai_validate before insert or update on compass_ai.links
+  for each row execute function compass_ai.guard_link();
+create trigger compass_ai_protect before delete on public.projects
+  for each row execute function compass_ai.guard_link();
+
 create table compass_ai.holds (
   ticket uuid primary key, grant_ref text not null references compass_ai.grants,
   project uuid not null, reserved int not null check(reserved between 1 and 20000),
