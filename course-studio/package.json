@@ -1,0 +1,21 @@
+{
+  "name": "compass-course-studio",
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test.js"
+  },
+  "dependencies": {
+    "jszip": "3.10.1",
+    "pptxgenjs": "4.0.1",
+    "docx": "9.6.1",
+    "pdfjs-dist": "5.6.205"
+  }
+}
