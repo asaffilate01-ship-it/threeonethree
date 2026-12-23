@@ -46,7 +46,7 @@ export default function Sidebar({
       {/* Navigation */}
       <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
         {NAV_ITEMS.filter(
-          (x) => admin || x.path !== "/files?view=Exceptions",
+          (x) => admin || !["/files?view=Exceptions", "/ai-management"].includes(x.path),
         ).map(({ path, label, icon: Icon }) => {
           const isActive =
             path === "/"

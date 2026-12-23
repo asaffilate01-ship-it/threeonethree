@@ -52,6 +52,7 @@ export const NAV_ITEMS = [
   { path: "/costs", label: "Costs", icon: PoundSterling },
   { path: "/compliance", label: "Compliance", icon: ShieldCheck },
   { path: "/partners", label: "Third Parties", icon: Network },
+  { path: "/ai-management", label: "AI management", icon: ShieldCheck },
   { path: "/users", label: "Users & Roles", icon: Users },
   { path: "/reports", label: "Reports", icon: BarChart3 },
 ] as const;
