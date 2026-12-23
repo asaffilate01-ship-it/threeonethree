@@ -1,3 +1,4 @@
+import { interactive } from "./activities.js";
 import { createRequire } from "node:module";
 import { schools, timing, materials, studentKeys } from "./web/course.js";
 const require = createRequire(import.meta.url),
@@ -53,8 +54,32 @@ export async function deck(org, c, i, staff, state) {
     box(j + 1 + " / " + c.count, 11, 0.42, 1.5, 0.42, 15, accent, {
       align: "right",
     });
-    box(s.title, 0.7, 1.02, 12, 1.35, 33, "132D42", { bold: true });
-    box(s.body, 0.7, 2.55, 11.9, 2.55, 23, "20394D", { valign: "top" });
+    // Progress ribbon and opening panel are editable PowerPoint shapes.
+    for (let m = 0; m < c.count; m++)
+      slide.addShape(ppt.ShapeType.rect, {
+        x: 0.7 + (m * 11.85) / c.count,
+        y: 0.93,
+        w: 11.85 / c.count - 0.04,
+        h: 0.045,
+        fill: { color: m <= j ? accent : "CEDBE1" },
+        line: { transparency: 100 },
+      });
+    if (j === 0 || j === 4) {
+      slide.addShape(ppt.ShapeType.roundRect, {
+        x: 0.68,
+        y: 2.48,
+        w: 11.89,
+        h: 2.55,
+        radius: 0.16,
+        fill: { color: accent },
+        line: { transparency: 100 },
+      });
+      box(s.title, 0.7, 1.11, 12, 1.22, 33, "132D42", { bold: true });
+      box(s.body, 1.1, 2.65, 11, 2.18, 25, "FFFFFF", { bold: true });
+    } else {
+      box(s.title, 0.7, 1.02, 12, 1.35, 33, "132D42", { bold: true });
+      box(s.body, 0.7, 2.55, 11.9, 2.55, 23, "20394D", { valign: "top" });
+    }
     box(s.support, 0.7, 5.22, 11.9, 1.32, 17, accent, {
       rtlMode: /[\u0600-\u06ff]/.test(s.support),
     });
@@ -129,7 +154,7 @@ export async function handbook(org, c, staff, state) {
 // Standalone, no network or cross-window communication. Only pass learner(c).
 export function player(course, brand) {
   const data = JSON.stringify(course).replaceAll("<", "\\u003c");
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Classroom</title>
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Classroom</title>
  <style>body{font:18px/1.5 system-ui;background:#112e42;color:white;margin:5%;overflow-wrap:anywhere}main{max-width:980px;margin:auto}article{min-height:42vh;padding:5%;background:white;border-radius:16px;color:#16344d;margin:1em 0}h2{font-size:clamp(26px,4vw,52px);line-height:1.1}p{white-space:pre-wrap;font-size:clamp(18px,2.6vw,32px)}small{color:#086653;font-size:1.1em}button,select,textarea{font:inherit;border:1px solid #91b6c6;background:white;color:#16344d;border-radius:8px;padding:.6em;max-width:100%;margin:.3em 0}button{cursor:pointer}summary{padding:1em 0;cursor:pointer}textarea{display:block;width:90%;min-height:100px}</style>
  <main><b>${brand}</b><h1></h1><select aria-label="Class"></select>
  <article aria-live="polite"><span></span><h2 dir="auto"></h2><p dir="auto"></p><small dir="auto"></small></article>
@@ -141,9 +166,29 @@ export function player(course, brand) {
  function show(step){const l=c.classes[sel.selectedIndex];j=Math.max(0,Math.min(l.slides.length-1,j+step));const s=l.slides[j];q('span').textContent=(j+1)+' / '+l.slides.length;q('h2').textContent=s.title;q('p').textContent=s.body;q('small').textContent=s.support;q('#back').disabled=j===0;q('#next').disabled=j===l.slides.length-1;q('#practice').replaceChildren();for(const k of ['revision','quiz','activity','lab','homework','reading']){const d=document.createElement('details'),t=document.createElement('summary');t.textContent=k;d.append(t,document.createTextNode(l[k]));q('#practice').append(d)}window.speechSynthesis?.cancel()}
  sel.onchange=()=>{j=0;q('textarea').value='';show(0)}
  q('#back').onclick=()=>show(-1);q('#next').onclick=()=>show(1)
- q('#speak').hidden=!window.speechSynthesis;q('#speak').onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q('p').textContent);const voice=speechSynthesis.getVoices().find(v=>v.localService);if(voice){u.voice=voice;speechSynthesis.speak(u)}else q('#speak').textContent='No local voice installed'}
+ q('#speak').hidden=!window.speechSynthesis;q('#speak').onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q('p').textContent);const voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.startsWith(document.documentElement.lang));if(voice){u.voice=voice;speechSynthesis.speak(u)}else q('#speak').textContent='No local voice installed'}
  document.onkeydown=e=>{if(['TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight')show(1);if(e.key==='ArrowLeft')show(-1)}
  show(0)</script></html>`;
+  const org = Object.keys(schools).find((k) => brand.startsWith(schools[k]));
+  if (org === "traindirekt")
+    return interactive(
+      html
+        .replace('lang="en"', 'lang="de"')
+        .replace(">Previous<", ">Zurück<")
+        .replace(">Next<", ">Weiter<")
+        .replace(">Listen<", ">Vorlesen<")
+        .replace("Revision card and practice", "Wiederholung und Übungen")
+        .replace(
+          "My practice answer (cleared on class change)",
+          "Meine Antwort (beim Kurswechsel gelöscht)",
+        )
+        .replace(
+          "t.textContent=k;",
+          "t.textContent=({revision:'Wiederholung',quiz:'Frage',activity:'Aufgabe',lab:'Übung',homework:'Hausaufgabe',reading:'Lektüre'})[k];",
+        ),
+      org,
+    );
+  return org ? interactive(html, org) : html;
 }
 export async function assessment(c, staff) {
   const children = [
