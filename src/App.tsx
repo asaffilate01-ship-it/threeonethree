@@ -18,6 +18,7 @@ const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Projects = lazy(() => import("@/pages/Projects"));
 const ProjectDetail = lazy(() => import("@/pages/ProjectDetail"));
 const Tasks = lazy(() => import("@/pages/Tasks"));
+const AiManagement = lazy(() => import("@/pages/AiManagement"));
 const Costs = lazy(() => import("@/pages/Costs"));
 const Infra = lazy(() => import("@/pages/Infra"));
 const Integrations = lazy(() => import("@/pages/Integrations"));
@@ -100,6 +101,7 @@ function ProtectedRoutes() {
         <Route path="/reports" element={<Reports />} />
         <Route path="/qa" element={<QaDashboard />} />
         <Route path="/design-rollout" element={<OperationsAccessGate><DesignRollout /></OperationsAccessGate>} />
+        <Route path="/ai-management" element={<AdminAccessGate><AiManagement /></AdminAccessGate>} />
         <Route path="/users" element={<AdminAccessGate><UserManagement /></AdminAccessGate>} />
       </Route>
       <Route path="*" element={<NotFound />} />

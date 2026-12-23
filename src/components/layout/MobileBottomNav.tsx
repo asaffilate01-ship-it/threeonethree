@@ -166,7 +166,7 @@ export default function MobileBottomNav() {
             <div className="grid grid-cols-2 gap-2">
               {NAV_ITEMS.filter(
                 (item) =>
-                  item.path != "/files?view=Exceptions" ||
+                  !["/files?view=Exceptions", "/ai-management"].includes(item.path) ||
                   permission?.roles.includes("admin"),
               ).map(({ path, label, icon: Icon }) => (
                 <Fragment key={path}>
