@@ -271,7 +271,14 @@ export function service(env, ai = generate) {
             200,
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           );
-        if (b.format === "json" && !staff) return send(learner(c));
+        if (b.format === "json" && !staff)
+          return send({
+            schema: "course-studio/1",
+            org,
+            id,
+            revision: v,
+            ...learner(c),
+          });
         if (b.format === "docx")
           return send(
             await handbook(org, c, staff, r.state),
