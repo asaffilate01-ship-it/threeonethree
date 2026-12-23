@@ -245,6 +245,7 @@ export default function LaunchControl() {
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
             Project lifecycle control
           </h1>
+          {/^https:\/\/[a-z0-9.-]+$/i.test(import.meta.env.VITE_COURSE_STUDIO_ORIGIN || "") && <div className="flex flex-wrap gap-x-5 text-sm font-semibold"><a className="inline-flex min-h-11 items-center underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={`${import.meta.env.VITE_COURSE_STUDIO_ORIGIN}/?org=compass`}>Course generation budget</a></div>}
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             One approved plan from idea and brand identity through build,
             marketing, compliance, launch and operations.
