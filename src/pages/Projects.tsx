@@ -45,6 +45,37 @@ import CreateProjectModal from "@/components/modals/CreateProjectModal";
 import StageBadge from "@/components/badges/StageBadge";
 import ReadinessBar from "@/components/badges/ReadinessBar";
 
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/useAuth";
+import { rpc } from "@/casework/model";
+import type { Register } from "@/casework/assetModel";
+
+type Source = { area: string; name: string; notes: string; source: string; state: string; branch?: string };
+
+function useSources(enabled: boolean) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["directory-sources", user?.id],
+    enabled: enabled && !!user,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchInterval: 60000,
+    queryFn: async () => {
+      const register = (await rpc("compass_assets", { op: "list", item: {} })) as Register;
+      const byProject: Record<string, Source[]> = {};
+      for (const row of register.items) {
+        if (!row.project || row.state === "Archived" || !["App", "Domain", "Repository"].includes(row.area)) continue;
+        (byProject[row.project] ??= []).push({
+          area: row.area, name: row.name, state: row.state,
+          notes: row.details.notes || "", source: row.details.source || "", branch: row.details.branch
+        });
+      }
+      return byProject;
+    },
+  });
+}
+
 export default function Projects() {
   const { admin, editable } = useDirectoryAccess();
   const { data: rows = [], isLoading, isError, refetch } = useProjects(admin);
@@ -78,6 +109,10 @@ export default function Projects() {
   const trash = admin && scope === "Trash";
   const archived = scope === "Archived" || trash;
   const active: DirectoryProject[] = rows.filter((p) => p.is_active);
+  const [show, setShow] = useState(false);
+  const enabled = admin && show && !archived;
+  const sources = useSources(enabled);
+  const index = enabled && sources.isSuccess && !sources.isPlaceholderData ? sources.data : undefined;
   const counts = new Map<string, number>();
   for (const p of active) {
     const key = comparisonName(p.name);
@@ -117,7 +152,7 @@ export default function Projects() {
     return (
       (!stage || stage === p.stage) &&
       (!region || region === p.territory) &&
-      [p.name, p.code, p.industry, p.owner, site?.title, p.short_description]
+      [p.name, p.code, p.industry, p.owner, site?.title, p.short_description, ...(index?.[p.id] ?? []).flatMap(x => [x.name, x.notes, x.branch, x.source])]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase().trim())
@@ -245,6 +280,16 @@ export default function Projects() {
           />
         )}
       </header>
+      {admin && !archived && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Button variant="outline" aria-pressed={show} onClick={() => setShow(!show)}>
+            {show ? "Hide project sources" : "Show project sources"}
+          </Button>
+          {enabled && sources.isLoading && <span role="status">Loading sources…</span>}
+          {enabled && sources.isError && <Button variant="outline" onClick={() => sources.refetch()}>Retry sources</Button>}
+          {index && <span className="text-muted-foreground">Search includes apps, domains and repositories. Drafts need review.</span>}
+        </div>
+      )}
       <nav
         aria-label="Project groups"
         className="flex flex-wrap gap-1 rounded-xl border bg-card p-2"
@@ -482,6 +527,23 @@ export default function Projects() {
                     <p className="text-xs break-words text-muted-foreground">
                       Originally {info.title}
                     </p>
+                  )}
+                  {index && (
+                    <details className="mt-2 text-sm break-words">
+                      <summary className="cursor-pointer py-2 text-primary">
+                        {index[p.id]?.length || 0} project sources
+                      </summary>
+                      {(index[p.id] ?? []).map((x, i) => (
+                        <div key={i} className="border-t py-2">
+                          <p className="text-xs text-muted-foreground">{x.area} · {x.state}</p>
+                          <strong>{x.name}</strong>
+                          {x.branch && <p>Default branch · {x.branch}</p>}
+                          <p className="whitespace-pre-line">{x.notes}</p>
+                          <p className="text-xs text-muted-foreground">{x.source}</p>
+                        </div>
+                      ))}
+                      <Link className="underline" to={"/files?view=Assets&project=" + p.id}>Manage assets and permissions</Link>
+                    </details>
                   )}
                   {grid && (
                     <p className="line-clamp-3 break-words text-sm text-muted-foreground mt-2">
