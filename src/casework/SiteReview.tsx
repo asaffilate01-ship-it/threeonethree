@@ -6,7 +6,9 @@ import {
   duplicate,
   parseSite,
   prepare,
-  targetIds,
+  repositoryReview,
+  safeLink,
+  referenceText,
   type Source,
 } from "./boardModel";
 
@@ -30,7 +32,10 @@ export function SiteReview({
     [accepted, confirm] = useState("");
   if (!d.admin || !d.mfa) return null;
   const source = rows.find((x) => x.id === id),
-    matches = source ? targetIds(source, assets) : [];
+    repositories = source ? repositoryReview(source, assets) : [],
+    matches = [...new Set(repositories.flatMap((r) => r.ids))].sort(),
+    unmatched = repositories.filter((r) => r.ids.length === 0),
+    incomplete = !repositories.length || unmatched.length > 0;
   const p = targets.find((x) => x.id === target);
   const stamp = JSON.stringify([
     source?.id,
@@ -38,15 +43,20 @@ export function SiteReview({
     p?.name,
     p?.code,
     p?.territory,
-    matches,
+    repositories.map(({ id, link, ids }) => ({ id, link, ids })),
   ]);
   const conflict =
     matches.length > 1 || (matches.length === 1 && matches[0] !== target);
   function select(next: string) {
     const record = rows.find((x) => x.id === next);
-    const ids = record ? targetIds(record, assets) : [];
+    const repos = record ? repositoryReview(record, assets) : [];
+    const ids = [...new Set(repos.flatMap((r) => r.ids))];
     choose(next);
-    pick(ids.length === 1 ? ids[0] : "");
+    pick(
+      repos.length && repos.every((r) => r.ids.length > 0) && ids.length === 1
+        ? ids[0]
+        : "",
+    );
     confirm("");
   }
   return (
@@ -133,12 +143,24 @@ export function SiteReview({
             {source.notes} · {source.owner || "Owner unknown"}
           </p>
           <p>
-            {matches.length === 1
-              ? "One repository match. Confirm its territory and ID."
-              : matches.length
-                ? "Multiple repository matches. Reconcile in Assets first."
-                : "No matching repository. Check ownership and market before choosing."}
+            {matches.length > 1
+              ? "Multiple repository destinations. Reconcile in Assets first."
+              : matches.length === 1 && !incomplete
+                ? "All source repositories match one destination. Confirm its territory and ID."
+                : "Repository evidence is incomplete. Verify ownership and market before choosing."}
           </p>
+          {incomplete && (
+            <div role="alert">
+              {!repositories.length
+                ? "No source repository recorded. Manual verification required."
+                : unmatched.length + " of " + repositories.length + " source repositories unmatched. Manual verification required."}
+              {unmatched.length > 0 && (
+                <ul>
+                  {unmatched.map((r) => <li key={r.id}>{r.title}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
           {p && !conflict && (
             <label className="check">
               <input
@@ -147,6 +169,8 @@ export function SiteReview({
                 onChange={(e) => confirm(e.target.checked ? stamp : "")}
               />
               I verified {p.name} · {p.code} · {p.territory} · {p.id}
+              {incomplete &&
+                " and manually checked the incomplete repository evidence."}
             </label>
           )}
           {p && conflict && (
@@ -173,7 +197,13 @@ export function SiteReview({
                 </small>
                 <strong>{i.title}</strong>
                 {i.detail && <p>{i.detail}</p>}
-                {i.link && <p>{i.link}</p>}
+                {safeLink(i.link) ? (
+                  <a href={i.link} target="_blank" rel="noopener noreferrer">
+                    Open source evidence
+                  </a>
+                ) : (
+                  i.link && <p>{referenceText(i.link)}</p>
+                )}
                 {i.asset && (
                   <p>
                     Source asset ·{" "}

@@ -19,13 +19,35 @@ export const token = (s: string) =>
     .normalize("NFKD")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
+const unsafeDecodedReference = (s: string) =>
+  /[?#%\\]/.test(s) || [...s].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
 export function safeLink(s: string) {
   if (!/^https:\/\/[a-z0-9.-]+(\/[a-z0-9_./@%~-]*)?$/i.test(s)) return false;
   try {
     const u = new URL(s);
-    return !u.username && !u.password && !u.search && !u.hash;
+    const decoded = decodeURIComponent(s);
+    return (
+      !u.username &&
+      !u.password &&
+      !u.search &&
+      !u.hash &&
+      !unsafeDecodedReference(decoded) &&
+      !sensitive(s) &&
+      !sensitive(decoded)
+    );
   } catch {
     return false;
+  }
+}
+// Never repeat secret-looking or encoded evidence in the visible board.
+export function referenceText(s: string) {
+  try {
+    const decoded = decodeURIComponent(s);
+    if (sensitive(s) || sensitive(decoded) || unsafeDecodedReference(decoded))
+      return "Evidence link withheld. Review a plain HTTPS reference in the editor.";
+    return s;
+  } catch {
+    return "Evidence link withheld. Review a plain HTTPS reference in the editor.";
   }
 }
 export const sensitive = (s: string) =>
@@ -199,25 +221,31 @@ export function parseSite(input: string) {
     throw Error("Check source identities");
   return projects;
 }
+// Review each source repository separately. A union of target IDs alone
+// cannot distinguish a full match from a partially matched source.
+export function repositoryReview(p: Source, assets: Asset[]) {
+  return p.items
+    .filter((i) => i.type === "Repository")
+    .map((i) => {
+      const key = i.link && safeLink(i.link) ? assetKey(i.type, i.link) : "";
+      const ids = key
+        ? [...new Set(
+            assets
+              .filter(
+                (a) =>
+                  a.project &&
+                  a.area === "Repository" &&
+                  a.state !== "Archived" &&
+                  assetKey(a.area, a.details.url || a.name) === key,
+              )
+              .map((a) => a.project!),
+          )].sort()
+        : [];
+      return { id: i.id, title: i.title, link: i.link, ids };
+    });
+}
 export function targetIds(p: Source, assets: Asset[]) {
-  const keys = new Set(
-    p.items
-      .filter((i) => i.type === "Repository" && i.link)
-      .map((i) => assetKey(i.type, i.link)),
-  );
-  return [
-    ...new Set(
-      assets
-        .filter(
-          (a) =>
-            a.project &&
-            a.area === "Repository" &&
-            a.state !== "Archived" &&
-            keys.has(assetKey(a.area, a.details.url || a.name)),
-        )
-        .map((a) => a.project!),
-    ),
-  ];
+  return [...new Set(repositoryReview(p, assets).flatMap((r) => r.ids))].sort();
 }
 export function prepare(
   row: SourceItem,

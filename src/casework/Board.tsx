@@ -25,6 +25,7 @@ import {
   kinds,
   draft,
   safeLink,
+  referenceText,
   token,
 } from "./boardModel";
 import { statusMap } from "./boardModel";
@@ -727,11 +728,11 @@ export function BoardView({
               </button>
             ))}
           {safeLink(e.reference) ? (
-            <a href={e.reference} target="_blank" rel="noreferrer">
+            <a href={e.reference} target="_blank" rel="noopener noreferrer">
               Open evidence
             </a>
           ) : (
-            e.reference && <p>{e.reference}</p>
+            e.reference && <p>{referenceText(e.reference)}</p>
           )}
           <div className="line">
             <small>
@@ -754,7 +755,7 @@ export function BoardView({
               {a.details.provider} {a.details.responsible}
             </p>
             {safeLink(a.details.url || "") && (
-              <a href={a.details.url} target="_blank" rel="noreferrer">
+              <a href={a.details.url} target="_blank" rel="noopener noreferrer">
                 Open asset
               </a>
             )}
