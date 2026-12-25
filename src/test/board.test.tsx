@@ -1,12 +1,15 @@
 import { it, expect, vi, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { BoardView } from "@/casework/Board";
+import { SiteReview } from "@/casework/SiteReview";
 import { assetLevel, fileLevel } from "@/casework/boardModel";
 import {
   parseSite,
   prepare,
   targetIds,
+  repositoryReview,
+  referenceText,
   draft,
   assetMatch,
   duplicate,
@@ -230,4 +233,49 @@ it("previews overlapping grants using each register's own priority", () => {
   expect(
     assetLevel({ ...register, grants: [r] }, "person", p.id, "Account"),
   ).toBe("hidden");
+});
+
+it("reports each unmatched repository, and resets confirmation when evidence changes", async () => {
+  const missing = { ...item, id: "missing", title: "Unmatched repo", link: "https://github.com/example/missing" };
+  const partial = { ...project, items: [item, missing] };
+  const [source] = file([partial]);
+  expect(repositoryReview(source, [a])).toEqual([
+    { id: "src", title: "Source", link: item.link, ids: ["one"] },
+    { id: "missing", title: "Unmatched repo", link: missing.link, ids: [] },
+  ]);
+  const admin = { ...d, admin: true, mfa: true };
+  const open = vi.fn(), review = vi.fn();
+  const view = render(<SiteReview d={admin} assets={[a]} targets={[p]} open={open} review={review} />);
+  fireEvent.click(screen.getByText("Review a private Site export"));
+  const upload = { size: 1000, text: async () => JSON.stringify({ projects: [partial] }) };
+  fireEvent.change(screen.getByLabelText("Private Site JSON"), { target: { files: [upload] } });
+  await waitFor(() => expect(screen.getByLabelText("Source project")).toBeInTheDocument());
+  fireEvent.change(screen.getByLabelText("Source project"), { target: { value: "s" } });
+  expect(screen.getByRole("alert")).toHaveTextContent("1 of 2 source repositories unmatched");
+  expect(screen.getByLabelText("Compass destination")).toHaveValue("");
+  expect(screen.queryByRole("button", { name: "Review repository draft" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("Compass destination"), { target: { value: "one" } });
+  fireEvent.click(screen.getByRole("checkbox"));
+  const button = screen.getByRole("button", { name: "Review repository draft" });
+  fireEvent.click(button);
+  expect(review).toHaveBeenCalledOnce();
+  expect(screen.getAllByRole("link", { name: "Open source evidence" })[0]).toHaveAttribute("rel", "noopener noreferrer");
+  const second = { ...a, id: "other", project: "two", details: { url: missing.link } };
+  view.rerender(<SiteReview d={admin} assets={[a, second]} targets={[p]} open={open} review={review} />);
+  expect(screen.queryByRole("button", { name: "Review repository draft" })).toBeNull();
+  expect(screen.getByText(/Repository conflict/)).toBeInTheDocument();
+});
+it("only opens plain safe evidence and withholds credentials even when encoded", () => {
+  for (const link of [
+    "javascript:alert(1)",
+    "https://person:secret@example.test/path",
+    "https://example.test/?signature=x",
+    "https://example.test/ghp_example",
+    "https://example.test/%67hp_example",
+    "https://example.test/%2523secret",
+    "https://example.test/%0d%0aheader",
+  ]) expect(safeLink(link)).toBe(false);
+  expect(referenceText("https://example.test/%67hp_example")).toMatch(/withheld/);
+  expect(safeLink("https://github.com/example/code/pull/123")).toBe(true);
+  expect(safeLink("https://example.test/notes%20review")).toBe(true);
 });
