@@ -27,6 +27,7 @@ const QaDashboard = lazy(() => import("@/pages/QaDashboard"));
 const DesignRollout = lazy(() => import("@/pages/DesignRollout"));
 const UserManagement = lazy(() => import("@/pages/UserManagement"));
 const Operations = lazy(() => import("@/pages/Operations"));
+const AxleDock = lazy(() => import("@/pages/AxleDock"));
 const PortfolioRegistry = lazy(() => import("@/pages/PortfolioRegistry"));
 const Partners = lazy(() => import("@/pages/Partners"));
 const WorkBoard = lazy(() => import("@/pages/WorkBoard"));
@@ -80,6 +81,7 @@ function ProtectedRoutes() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
+        <Route path="/axledock" element={<AdminAccessGate><AxleDock /></AdminAccessGate>} />
         <Route path="/portfolio" element={<PortfolioRegistry />} />
         <Route path="/operations" element={<OperationsAccessGate><Operations /></OperationsAccessGate>} />
         <Route path="/work-board" element={<OperationsAccessGate><WorkBoard /></OperationsAccessGate>} />
