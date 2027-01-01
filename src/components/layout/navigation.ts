@@ -1,4 +1,5 @@
 import {
+  CarFront,
   BarChart3,
   BellRing,
   Bug,
@@ -30,6 +31,7 @@ export const NAV_ITEMS = [
   { path: "/projects", label: "Projects", icon: FolderKanban },
   { path: "/files", label: "Project Files", icon: Inbox },
   { path: "/launch-control", label: "Project Lifecycle", icon: Rocket },
+  { path: "/axledock", label: "AxleDock", icon: CarFront },
   { path: "/portfolio", label: "Reference Portfolio", icon: Building2 },
   { path: "/work-board", label: "Operations Board", icon: Workflow },
   { path: "/tasks", label: "Tasks", icon: ListTodo },

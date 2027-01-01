@@ -15,9 +15,10 @@ const STAGES = Constants.public.Enums.project_stage;
 
 interface CreateProjectModalProps {
   trigger?: React.ReactNode;
+  defaults?: { name: string; code: string; short_description: string; industry: string };
 }
 
-export default function CreateProjectModal({ trigger }: CreateProjectModalProps) {
+export default function CreateProjectModal({ trigger, defaults }: CreateProjectModalProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
@@ -31,6 +32,7 @@ export default function CreateProjectModal({ trigger }: CreateProjectModalProps)
     revenue_model: '',
     stage: 'idea' as string,
     owner: '',
+    ...defaults,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -58,7 +60,7 @@ export default function CreateProjectModal({ trigger }: CreateProjectModalProps)
     toast.success('Project created');
     queryClient.invalidateQueries({ queryKey: ['projects'] });
     setOpen(false);
-    setForm({ name: '', code: '', short_description: '', industry: '', audience: '', revenue_model: '', stage: 'idea', owner: '' });
+    setForm({ name: '', code: '', short_description: '', industry: '', audience: '', revenue_model: '', stage: 'idea', owner: '', ...defaults });
   };
 
   return (
